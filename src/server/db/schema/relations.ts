@@ -1,0 +1,111 @@
+import { relations } from "drizzle-orm";
+import { auditLogs } from "./audit";
+import { permissions, rolePermissions, roles, sessions, users } from "./auth";
+import { categories, products } from "./catalog";
+import { inventoryMovements, orderItems, orders } from "./orders";
+
+export const rolesRelations = relations(roles, ({ many }) => ({
+  users: many(users),
+  rolePermissions: many(rolePermissions),
+}));
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+}));
+
+export const rolePermissionsRelations = relations(
+  rolePermissions,
+  ({ one }) => ({
+    role: one(roles, {
+      fields: [rolePermissions.roleId],
+      references: [roles.id],
+    }),
+    permission: one(permissions, {
+      fields: [rolePermissions.permissionId],
+      references: [permissions.id],
+    }),
+  }),
+);
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  role: one(roles, {
+    fields: [users.roleId],
+    references: [roles.id],
+  }),
+  sessions: many(sessions),
+  orders: many(orders, { relationName: "cashierOrders" }),
+  voidedOrders: many(orders, { relationName: "voidedOrders" }),
+  inventoryMovements: many(inventoryMovements),
+  auditLogs: many(auditLogs),
+}));
+
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+  user: one(users, {
+    fields: [sessions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  products: many(products),
+}));
+
+export const productsRelations = relations(products, ({ one, many }) => ({
+  category: one(categories, {
+    fields: [products.categoryId],
+    references: [categories.id],
+  }),
+  orderItems: many(orderItems),
+  inventoryMovements: many(inventoryMovements),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  cashier: one(users, {
+    fields: [orders.cashierId],
+    references: [users.id],
+    relationName: "cashierOrders",
+  }),
+  voidedBy: one(users, {
+    fields: [orders.voidedById],
+    references: [users.id],
+    relationName: "voidedOrders",
+  }),
+  items: many(orderItems),
+  inventoryMovements: many(inventoryMovements),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderItems.orderId],
+    references: [orders.id],
+  }),
+  product: one(products, {
+    fields: [orderItems.productId],
+    references: [products.id],
+  }),
+}));
+
+export const inventoryMovementsRelations = relations(
+  inventoryMovements,
+  ({ one }) => ({
+    product: one(products, {
+      fields: [inventoryMovements.productId],
+      references: [products.id],
+    }),
+    order: one(orders, {
+      fields: [inventoryMovements.orderId],
+      references: [orders.id],
+    }),
+    actor: one(users, {
+      fields: [inventoryMovements.actorId],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [auditLogs.userId],
+    references: [users.id],
+  }),
+}));

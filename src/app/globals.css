@@ -1,0 +1,228 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-status-healthy: var(--status-healthy);
+  --color-status-low: var(--status-low);
+  --color-status-out: var(--status-out);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Love.cee V2 — Warm Artisanal Bakery Light Palette (Default) */
+  --background: #f4f0e5;
+  --foreground: #261815;
+  --card: #fbf9f3;
+  --card-foreground: #261815;
+  --popover: #ffffff;
+  --popover-foreground: #261815;
+
+  --primary: #9d1a1f;
+  --primary-hover: #7e1418;
+  --primary-foreground: #f4f0e5;
+
+  --secondary: #ebe3d2;
+  --secondary-foreground: #261815;
+
+  --muted: #ece5d6;
+  --muted-foreground: #63524a;
+
+  /* Toasted Caramel — pair strictly with dark espresso foreground (#261815) */
+  --accent: #caa272;
+  --accent-foreground: #261815;
+
+  --destructive: #9d1a1f;
+  --destructive-foreground: #ffffff;
+
+  --border: #e3dac9;
+  --input: #dfd5c2;
+  --ring: #9d1a1f;
+
+  --status-healthy: #1f6f43;
+  --status-low: #b45309;
+  --status-out: #9d1a1f;
+
+  --chart-1: #9d1a1f;
+  --chart-2: #caa272;
+  --chart-3: #1f6f43;
+  --chart-4: #b45309;
+  --chart-5: #63524a;
+
+  --radius: 0.625rem;
+
+  --sidebar: #fbf9f3;
+  --sidebar-foreground: #261815;
+  --sidebar-primary: #9d1a1f;
+  --sidebar-primary-foreground: #f4f0e5;
+  --sidebar-accent: #efe8d8;
+  --sidebar-accent-foreground: #261815;
+  --sidebar-border: #e3dac9;
+  --sidebar-ring: #9d1a1f;
+}
+
+.dark {
+  /* Warm Espresso Mode — calibrated contrast, never pure #000000 or cold slate */
+  --background: #1a1412;
+  --foreground: #f4f0e5;
+  --card: #241c19;
+  --card-foreground: #f4f0e5;
+  --popover: #2b211d;
+  --popover-foreground: #f4f0e5;
+
+  --primary: #d4494e;
+  --primary-hover: #b83b40;
+  --primary-foreground: #ffffff;
+
+  --secondary: #312723;
+  --secondary-foreground: #f4f0e5;
+
+  --muted: #2d231f;
+  --muted-foreground: #c4b5a6;
+
+  --accent: #caa272;
+  --accent-foreground: #1a1412;
+
+  --destructive: #d4494e;
+  --destructive-foreground: #ffffff;
+
+  --border: #3a2e28;
+  --input: #42342e;
+  --ring: #caa272;
+
+  --status-healthy: #3ca36a;
+  --status-low: #e08a2f;
+  --status-out: #e35d62;
+
+  --chart-1: #d4494e;
+  --chart-2: #caa272;
+  --chart-3: #3ca36a;
+  --chart-4: #e08a2f;
+  --chart-5: #c4b5a6;
+
+  --sidebar: #201815;
+  --sidebar-foreground: #f4f0e5;
+  --sidebar-primary: #d4494e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #312723;
+  --sidebar-accent-foreground: #f4f0e5;
+  --sidebar-border: #3a2e28;
+  --sidebar-ring: #caa272;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thermal POS Receipt Printing (80mm default, 58mm utility) */
+@media print {
+  @page {
+    margin: 4mm;
+    size: 80mm auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .receipt-print-80mm {
+    width: 72mm;
+    max-width: 72mm;
+    margin: 0 auto;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .receipt-print-58mm {
+    width: 50mm;
+    max-width: 50mm;
+    margin: 0 auto;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
