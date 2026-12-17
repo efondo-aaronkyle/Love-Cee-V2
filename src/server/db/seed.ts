@@ -32,7 +32,7 @@ const PERMISSION_METADATA: Record<
   },
   [PERMISSIONS.PRODUCTS_CREATE]: {
     module: "products",
-    description: "Create new bakery products",
+    description: "Create new menu products",
   },
   [PERMISSIONS.PRODUCTS_UPDATE]: {
     module: "products",
@@ -189,8 +189,7 @@ const SEED_USERS: readonly {
 const SEED_CATEGORIES = [
   { name: "Cookies", slug: "cookies", sortOrder: 1 },
   { name: "Cheesecakes", slug: "cheesecakes", sortOrder: 2 },
-  { name: "Pastries", slug: "pastries", sortOrder: 3 },
-  { name: "Beverages", slug: "beverages", sortOrder: 4 },
+  { name: "Puddings", slug: "puddings", sortOrder: 3 },
 ] as const;
 
 const SEED_PRODUCTS = [
@@ -267,22 +266,22 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
   },
   {
-    sku: "LC-PS-001",
-    name: "Caramel Brioche Roll",
-    categorySlug: "pastries",
-    description: "Soft cinnamon brioche glazed with toasted caramel icing.",
-    priceCents: 13000,
+    sku: "LC-PD-001",
+    name: "Classic Banana Pudding",
+    categorySlug: "puddings",
+    description: "Creamy vanilla pudding layered with fresh bananas and vanilla wafers.",
+    priceCents: 16000,
     stockQuantity: 15,
     lowStockThreshold: 6,
   },
   {
-    sku: "LC-BV-001",
-    name: "Iced Spanish Latte",
-    categorySlug: "beverages",
-    description: "Double-shot espresso layered with condensed and fresh milk.",
-    priceCents: 14500,
-    stockQuantity: 30,
-    lowStockThreshold: 8,
+    sku: "LC-PD-002",
+    name: "Biscoff Banana Pudding",
+    categorySlug: "puddings",
+    description: "Whipped vanilla pudding swirled with Biscoff cookie butter and crushed biscuits.",
+    priceCents: 18500,
+    stockQuantity: 12,
+    lowStockThreshold: 5,
   },
 ] as const;
 

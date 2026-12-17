@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   TrendingUp,
 } from "lucide-react";
+import { IconStack } from "@/components/reui/icon-stack";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   AnimatedContent,
@@ -52,7 +53,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Sales Dashboard"
-        description="Timezone-accurate revenue KPIs, best-selling bakery items, and order history."
+        description="Timezone-accurate revenue KPIs, best-selling cookies & treats, and order history."
         actions={
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
         }
@@ -133,7 +134,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
 
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
                   <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    <span>Bakery Units Sold</span>
+                    <span>Units Sold</span>
                     <ShoppingBag className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div>
@@ -141,7 +142,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                       <NumberTicker value={data.kpis.totalUnitsSold} />
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Cookies, cheesecakes &amp; drinks
+                      Cookies, cheesecakes &amp; puddings
                     </p>
                   </div>
                 </div>
@@ -182,9 +183,14 @@ export function DashboardView({ permissions }: DashboardViewProps) {
               {dashboardQuery.isLoading || !data ? (
                 <RankedListSkeleton rows={5} />
               ) : data.topProducts.length === 0 ? (
-                <p className="py-12 text-center text-sm text-muted-foreground">
-                  No item sales in this range yet.
-                </p>
+                <div className="flex flex-col items-center justify-center gap-2.5 py-8 text-center">
+                  <IconStack aria-hidden="true" className="h-16 w-14">
+                    <ShoppingBag className="size-3.5" />
+                  </IconStack>
+                  <p className="text-sm text-muted-foreground">
+                    No item sales in this range yet.
+                  </p>
+                </div>
               ) : (
                 <ol className="space-y-3">
                   {data.topProducts.map((item, index) => (

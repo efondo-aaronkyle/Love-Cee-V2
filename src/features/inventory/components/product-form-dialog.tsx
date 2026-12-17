@@ -178,7 +178,7 @@ export function ProductFormDialog({
           <DialogDescription>
             {isEditing
               ? "Update catalog details, pricing, and restock threshold. Use Adjust Stock for quantity changes."
-              : "Add a bakery item with its SKU, counter price, initial stock, and low-stock threshold."}
+              : "Add a menu item with its SKU, counter price, initial stock, and low-stock threshold."}
           </DialogDescription>
         </DialogHeader>
 

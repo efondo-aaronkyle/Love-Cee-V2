@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Store } from "lucide-react";
 import { toast } from "sonner";
 import {
   AnimatedContent,
@@ -114,13 +114,13 @@ export function PosView() {
       <div className="no-print">
         <PageHeader
           title="Point of Sale"
-          description="Select freshly baked items for counter checkout. Press / to search or F9 to checkout."
+          description="Select cookies, cheesecakes, or puddings for counter checkout. Press / to search or F9 to checkout."
         />
       </div>
 
       <div className="no-print grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
         {/* Left: Search, Category Pills & Product Grid */}
-        <section aria-label="Bakery menu" className="space-y-4">
+        <section aria-label="Cookie shop menu" className="space-y-4">
           <div className="space-y-3">
             <div className="relative">
               <Search
@@ -132,7 +132,7 @@ export function PosView() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search cookies, cheesecakes, or SKU… (/)"
+                placeholder="Search cookies, cheesecakes, puddings, or SKU… (/)"
                 aria-label="Search POS menu"
                 className="h-11 bg-card pl-10 text-sm"
               />
@@ -212,6 +212,7 @@ export function PosView() {
               <EmptyState
                 title="No menu items found"
                 description="Try clearing your search filter or switching categories."
+                icon={<Store className="size-4" />}
               />
             </div>
           ) : (

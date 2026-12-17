@@ -245,7 +245,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Inventory Management"
-        description="Manage Love Cee bakery products, pricing, low-stock thresholds, and audited stock adjustments."
+        description="Manage Love Cee cookies, cheesecakes, and puddings, pricing, low-stock thresholds, and stock adjustments."
         actions={
           <PermissionGate
             granted={permissions}
@@ -380,7 +380,8 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         onRetry={() => productsQuery.refetch()}
         pageSize={10}
         emptyTitle="No products match your filters"
-        emptyDescription="Adjust your search query or filter criteria, or add a new item to the bakery catalog."
+        emptyDescription="Adjust your search query or filter criteria, or add a new item to the menu catalog."
+        emptyIcon={<Boxes className="size-4" />}
         emptyAction={
           canCreate ? (
             <Button
