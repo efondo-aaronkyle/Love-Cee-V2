@@ -8,7 +8,7 @@ test.describe("Authentication & Granular RBAC", () => {
     await page.goto("/pos");
     await expect(page).toHaveURL(/\/login\?next=%2Fpos|\/login/);
     await expect(
-      page.getByRole("heading", { name: /Staff Sign In/i }),
+      page.getByRole("heading", { name: /Welcome back/i }),
     ).toBeVisible();
   });
 
@@ -18,7 +18,7 @@ test.describe("Authentication & Granular RBAC", () => {
     await page.goto("/login");
     await page.getByLabel(/Username or Email/i).fill("superadmin");
     await page.getByLabel(/^Password$/i).fill("WrongPassword!");
-    await page.getByRole("button", { name: /Sign In to Counter/i }).click();
+    await page.getByRole("button", { name: /^Sign In$/i }).click();
 
     await expect(
       page.getByRole("alert").filter({ hasText: /Invalid/i }),

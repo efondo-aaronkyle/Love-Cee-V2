@@ -7,12 +7,12 @@ export async function loginAs(
 ): Promise<void> {
   await page.goto("/login");
   await expect(
-    page.getByRole("heading", { name: /Staff Sign In/i }),
+    page.getByRole("heading", { name: /Welcome back/i }),
   ).toBeVisible();
 
   await page.getByLabel(/Username or Email/i).fill(identifier);
   await page.getByLabel(/^Password$/i).fill(password);
-  await page.getByRole("button", { name: /Sign In to Counter/i }).click();
+  await page.getByRole("button", { name: /^Sign In$/i }).click();
 
   await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
 }
