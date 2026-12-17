@@ -1,11 +1,17 @@
 import "server-only";
-import { asc, desc, eq, inArray, like } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, like, lt, or, sql } from "drizzle-orm";
+import type { OrderListQuery } from "@/features/orders/schemas";
+import type {
+  OrderHistoryItem,
+  OrderHistoryResponse,
+} from "@/features/orders/types";
 import type { CreateOrderInput } from "@/features/pos/schemas";
 import type {
   CheckoutResponse,
   ReceiptLineItem,
   ReceiptOrder,
 } from "@/features/pos/types";
+import { resolveBusinessDateBounds } from "@/lib/date-range";
 import { getServerEnv } from "@/lib/env";
 import { addMinorUnits, multiplyMinorUnits } from "@/lib/money";
 import type { AuthActor } from "@/server/auth/session";
@@ -18,6 +24,7 @@ import {
   users,
 } from "@/server/db/schema";
 import {
+  ConflictError,
   InsufficientStockError,
   NotFoundError,
   ValidationError,
@@ -133,6 +140,230 @@ async function loadReceiptByOrderId(
 export async function getOrderReceipt(orderId: number): Promise<ReceiptOrder> {
   const db = getDb();
   return loadReceiptByOrderId(db, orderId);
+}
+
+export async function listOrders(
+  query: OrderListQuery,
+): Promise<OrderHistoryResponse> {
+  const db = getDb();
+  const { SHOP_TIMEZONE } = getServerEnv();
+  const { startUtc, endUtcExclusive } = resolveBusinessDateBounds(
+    query.from,
+    query.to,
+    SHOP_TIMEZONE,
+  );
+
+  const conditions = [];
+
+  if (query.search) {
+    const pattern = `%${query.search}%`;
+    conditions.push(
+      or(
+        like(orders.receiptNumber, pattern),
+        like(orders.customerName, pattern),
+      ),
+    );
+  }
+
+  if (query.status !== "all") {
+    conditions.push(eq(orders.status, query.status));
+  }
+
+  if (query.paymentMethod !== "all") {
+    conditions.push(eq(orders.paymentMethod, query.paymentMethod));
+  }
+
+  if (startUtc) {
+    conditions.push(gte(orders.createdAt, startUtc));
+  }
+
+  if (endUtcExclusive) {
+    conditions.push(lt(orders.createdAt, endUtcExclusive));
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const offset = (query.page - 1) * query.pageSize;
+
+  const [countResult, orderRows] = await Promise.all([
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(orders)
+      .where(whereClause),
+    db
+      .select({
+        id: orders.id,
+        receiptNumber: orders.receiptNumber,
+        status: orders.status,
+        paymentMethod: orders.paymentMethod,
+        subtotalCents: orders.subtotalCents,
+        discountCents: orders.discountCents,
+        totalCents: orders.totalCents,
+        customerName: orders.customerName,
+        cashierName: users.fullName,
+        voidReason: orders.voidReason,
+        voidedAt: orders.voidedAt,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .innerJoin(users, eq(orders.cashierId, users.id))
+      .where(whereClause)
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(query.pageSize)
+      .offset(offset),
+  ]);
+
+  const total = Number(countResult[0]?.total ?? 0);
+  const orderIds = orderRows.map((row) => row.id);
+  const itemCounts = new Map<number, number>();
+
+  if (orderIds.length > 0) {
+    const qtyRows = await db
+      .select({
+        orderId: orderItems.orderId,
+        qty: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
+      })
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, orderIds))
+      .groupBy(orderItems.orderId);
+
+    for (const row of qtyRows) {
+      itemCounts.set(row.orderId, Number(row.qty));
+    }
+  }
+
+  const items: OrderHistoryItem[] = orderRows.map((row) => ({
+    id: row.id,
+    receiptNumber: row.receiptNumber,
+    status: row.status,
+    paymentMethod: row.paymentMethod,
+    itemCount: itemCounts.get(row.id) ?? 0,
+    subtotalCents: row.subtotalCents,
+    discountCents: row.discountCents,
+    totalCents: row.totalCents,
+    customerName: row.customerName,
+    cashierName: row.cashierName,
+    voidReason: row.voidReason,
+    voidedAt: row.voidedAt ? row.voidedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
+    },
+  };
+}
+
+/**
+ * Atomically voids a completed order, restores deducted inventory with row locks,
+ * records `void_restore` inventory movements, and appends an immutable audit log.
+ */
+export async function voidOrder(
+  orderId: number,
+  reason: string,
+  actor: AuthActor,
+  ipAddress: string | null,
+): Promise<ReceiptOrder> {
+  const db = getDb();
+
+  await db.transaction(async (tx) => {
+    const [lockedOrder] = await tx
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .for("update")
+      .limit(1);
+
+    if (!lockedOrder) {
+      throw new NotFoundError("Order not found");
+    }
+
+    if (lockedOrder.status === "voided") {
+      throw new ConflictError(
+        `Order ${lockedOrder.receiptNumber} has already been voided`,
+      );
+    }
+
+    const items = await tx
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId));
+
+    const restoreByProductId = new Map<number, number>();
+    for (const item of items) {
+      restoreByProductId.set(
+        item.productId,
+        (restoreByProductId.get(item.productId) ?? 0) + item.quantity,
+      );
+    }
+
+    const sortedProductIds = Array.from(restoreByProductId.keys()).sort(
+      (a, b) => a - b,
+    );
+
+    if (sortedProductIds.length > 0) {
+      const lockedProducts = await tx
+        .select()
+        .from(products)
+        .where(inArray(products.id, sortedProductIds))
+        .orderBy(asc(products.id))
+        .for("update");
+
+      for (const product of lockedProducts) {
+        const restoreQty = restoreByProductId.get(product.id) ?? 0;
+        if (restoreQty <= 0) continue;
+
+        const stockBefore = product.stockQuantity;
+        const stockAfter = stockBefore + restoreQty;
+
+        await tx
+          .update(products)
+          .set({ stockQuantity: stockAfter })
+          .where(eq(products.id, product.id));
+
+        await tx.insert(inventoryMovements).values({
+          productId: product.id,
+          orderId,
+          actorId: actor.id,
+          type: "void_restore",
+          quantityDelta: restoreQty,
+          stockBefore,
+          stockAfter,
+          note: `Voided ${lockedOrder.receiptNumber}: ${reason}`,
+        });
+      }
+    }
+
+    await tx
+      .update(orders)
+      .set({
+        status: "voided",
+        voidedById: actor.id,
+        voidReason: reason,
+        voidedAt: new Date(),
+      })
+      .where(eq(orders.id, orderId));
+
+    await recordAuditLog(tx, {
+      userId: actor.id,
+      module: "orders",
+      action: "void",
+      entityId: orderId,
+      summary: `Voided order ${lockedOrder.receiptNumber} (${reason})`,
+      metadata: {
+        receiptNumber: lockedOrder.receiptNumber,
+        totalCents: lockedOrder.totalCents,
+        reason,
+      },
+      ipAddress,
+    });
+  });
+
+  return getOrderReceipt(orderId);
 }
 
 /**
