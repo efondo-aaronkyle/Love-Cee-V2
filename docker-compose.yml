@@ -1,0 +1,27 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: love-cee-v2-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-lovecee_root_change_me}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-love_cee_v2}
+      MYSQL_USER: ${MYSQL_USER:-lovecee}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-lovecee_dev_password}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - love_cee_v2_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-lovecee_root_change_me}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  love_cee_v2_mysql_data:
