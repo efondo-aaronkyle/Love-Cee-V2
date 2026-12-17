@@ -6,10 +6,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ChevronsUpDown,
   ClipboardList,
   LayoutDashboard,
   LogOut,
-  Menu,
   Package,
   ReceiptText,
   ShieldCheck,
@@ -20,14 +20,19 @@ import { toast } from "sonner";
 import type { AuthUser } from "@/features/auth/types";
 import {
   getAccessibleNavItems,
+  getDefaultRouteForPermissions,
   type NavIconName,
   type NavItem,
 } from "@/lib/navigation";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from "@/components/ui/breadcrumb";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,13 +42,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { LowStockIndicator } from "./low-stock-indicator";
 
 const NAV_ICONS: Record<NavIconName, typeof Store> = {
@@ -62,6 +77,12 @@ const GROUP_LABELS: Record<NavItem["group"], string> = {
   administration: "Administration",
 };
 
+const GROUP_ORDER: readonly NavItem["group"][] = [
+  "operations",
+  "insights",
+  "administration",
+];
+
 interface AppShellProps {
   user: AuthUser;
   children: ReactNode;
@@ -74,86 +95,201 @@ function getInitials(fullName: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function SidebarNav({
+function SidebarBrandHeader({ homeHref }: { homeHref: string }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          tooltip="Love Cee — POS & Inventory"
+          render={
+            <Link
+              href={homeHref}
+              onClick={() => {
+                if (isMobile) setOpenMobile(false);
+              }}
+            />
+          }
+          className="hover:bg-sidebar-accent/70"
+        >
+          <Image
+            src="/images/lovecee-logo.png"
+            alt="Love Cee logo"
+            width={32}
+            height={32}
+            priority
+            className="size-8 shrink-0 rounded-full object-contain"
+          />
+          <span className="grid min-w-0 flex-1 text-left leading-tight">
+            <span className="truncate font-heading text-base font-semibold tracking-tight text-foreground">
+              Love Cee
+            </span>
+            <span className="truncate text-[11px] font-medium text-muted-foreground">
+              POS &amp; Inventory
+            </span>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function SidebarNavigation({
   items,
   pathname,
-  onNavigate,
 }: {
   items: readonly NavItem[];
   pathname: string;
-  onNavigate?: () => void;
 }) {
-  const groups: NavItem["group"][] = [
-    "operations",
-    "insights",
-    "administration",
-  ];
+  const { isMobile, setOpenMobile } = useSidebar();
 
   return (
-    <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-5 px-3 py-4">
-      {groups.map((groupKey) => {
+    <SidebarContent
+      role="navigation"
+      aria-label="Main navigation"
+      className="gap-1 py-1 group-data-[collapsible=icon]:gap-0.5"
+    >
+      {GROUP_ORDER.map((groupKey) => {
         const groupItems = items.filter((item) => item.group === groupKey);
         if (groupItems.length === 0) return null;
 
         return (
-          <div key={groupKey} className="space-y-1">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <SidebarGroup
+            key={groupKey}
+            className="py-1.5 group-data-[collapsible=icon]:py-0.5"
+          >
+            <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               {GROUP_LABELS[groupKey]}
-            </p>
-            <ul className="space-y-1">
-              {groupItems.map((item) => {
-                const Icon = NAV_ICONS[item.icon];
-                const isActive =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1">
+                {groupItems.map((item) => {
+                  const Icon = NAV_ICONS[item.icon];
+                  const isActive =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
 
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
-                        isActive
-                          ? "bg-primary text-primary-foreground shadow-xs"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                      )}
-                    >
-                      <Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{item.title}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        tooltip={item.title}
+                        render={
+                          <Link
+                            href={item.href}
+                            aria-current={isActive ? "page" : undefined}
+                            onClick={() => {
+                              if (isMobile) setOpenMobile(false);
+                            }}
+                          />
+                        }
+                        className="h-10 gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 data-active:bg-primary data-active:text-primary-foreground data-active:shadow-xs data-active:hover:bg-primary-hover data-active:hover:text-primary-foreground"
+                      >
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.title}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
         );
       })}
-    </nav>
+    </SidebarContent>
   );
 }
 
-function BrandMark() {
+function SidebarAccountMenu({
+  user,
+  isSigningOut,
+  onLogout,
+}: {
+  user: AuthUser;
+  isSigningOut: boolean;
+  onLogout: () => void;
+}) {
+  const { isMobile } = useSidebar();
+
   return (
-    <div className="flex items-center gap-3 px-4 py-4">
-      <Image
-        src="/images/lovecee-logo.png"
-        alt="Love Cee logo"
-        width={38}
-        height={38}
-        priority
-        className="size-9.5 shrink-0 rounded-full object-contain"
-      />
-      <div className="min-w-0 leading-tight">
-        <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
-          Love Cee
-        </p>
-        <p className="text-[11px] font-medium text-muted-foreground">
-          POS &amp; Inventory
-        </p>
-      </div>
-    </div>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <SidebarMenuButton
+                size="lg"
+                aria-label="Staff account menu"
+                title={`${user.fullName} · ${user.role.displayName}`}
+                className="aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground"
+              />
+            }
+          >
+            <Avatar className="size-8 shrink-0">
+              <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                {getInitials(user.fullName)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="grid min-w-0 flex-1 text-left leading-tight">
+              <span className="truncate text-sm font-medium text-foreground">
+                {user.fullName}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {user.role.displayName}
+              </span>
+            </span>
+            <ChevronsUpDown
+              className="ml-auto size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent
+            side={isMobile ? "top" : "right"}
+            align="end"
+            sideOffset={8}
+            className="w-60"
+          >
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex items-center gap-2.5 py-0.5">
+                  <Avatar className="size-8 shrink-0">
+                    <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                      {getInitials(user.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {user.fullName}
+                    </p>
+                    <p className="truncate font-mono text-xs text-muted-foreground">
+                      @{user.username}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <Badge className="bg-accent text-[11px] font-medium text-accent-foreground hover:bg-accent">
+                    {user.role.displayName}
+                  </Badge>
+                </div>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={isSigningOut}
+              onClick={onLogout}
+              className="cursor-pointer py-2"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              <span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
@@ -161,13 +297,16 @@ export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const navItems = getAccessibleNavItems(user.permissions);
+  const homeHref = getDefaultRouteForPermissions(user.permissions);
   const canViewStockAlerts = hasPermission(
     user.permissions,
     PERMISSIONS.PRODUCTS_VIEW,
+  );
+  const activeNavItem = navItems.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
 
   async function handleLogout() {
@@ -195,121 +334,51 @@ export function AppShell({ user, children }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
-      {/* Desktop Sidebar */}
-      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-        <BrandMark />
-        <div className="mx-3 border-t border-sidebar-border" />
-        <SidebarNav items={navItems} pathname={pathname} />
-        <div className="border-t border-sidebar-border px-4 py-3">
-          <p className="truncate text-xs font-medium text-foreground">
-            {user.fullName}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {user.role.displayName}
-          </p>
-        </div>
-      </aside>
+    <SidebarProvider>
+      <Sidebar variant="inset" collapsible="icon">
+        <SidebarHeader>
+          <SidebarBrandHeader homeHref={homeHref} />
+        </SidebarHeader>
 
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-card/95 px-4 backdrop-blur-xs sm:px-6">
-          <div className="flex items-center gap-3">
-            {/* Mobile / Tablet Navigation Drawer */}
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-lg"
-                    className="h-11 w-11 bg-card lg:hidden"
-                    aria-label="Open navigation menu"
-                  />
-                }
-              >
-                <Menu className="size-5" aria-hidden="true" />
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                className="w-72 bg-sidebar p-0 text-sidebar-foreground"
-              >
-                <SheetHeader className="border-b border-sidebar-border p-0">
-                  <SheetTitle className="sr-only">
-                    Love Cee Navigation
-                  </SheetTitle>
-                  <BrandMark />
-                </SheetHeader>
-                <SidebarNav
-                  items={navItems}
-                  pathname={pathname}
-                  onNavigate={() => setMobileMenuOpen(false)}
-                />
-              </SheetContent>
-            </Sheet>
+        <SidebarNavigation items={navItems} pathname={pathname} />
 
-            <span className="font-heading text-lg font-semibold text-foreground lg:hidden">
-              Love Cee
-            </span>
+        <SidebarFooter>
+          <SidebarAccountMenu
+            user={user}
+            isSigningOut={isSigningOut}
+            onLogout={handleLogout}
+          />
+        </SidebarFooter>
+      </Sidebar>
+
+      <SidebarInset>
+        <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 rounded-t-xl border-b border-border bg-background/95 px-4 backdrop-blur-xs sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <SidebarTrigger className="-ml-1 size-9 text-foreground hover:bg-secondary" />
+            <Separator
+              orientation="vertical"
+              className="mr-1 data-vertical:h-4 data-vertical:self-center"
+            />
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="truncate font-heading text-sm font-semibold text-foreground">
+                    {activeNavItem?.title ?? "Workspace"}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <LowStockIndicator enabled={canViewStockAlerts} />
-
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    className="h-11 gap-2.5 border-border bg-card px-2.5 text-foreground hover:bg-secondary"
-                    aria-label="Staff account menu"
-                  />
-                }
-              >
-                <Avatar className="size-7">
-                  <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                    {getInitials(user.fullName)}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="hidden max-w-36 truncate text-sm font-medium sm:inline">
-                  {user.fullName}
-                </span>
-                <Badge className="hidden bg-accent text-[11px] font-medium text-accent-foreground hover:bg-accent md:inline-flex">
-                  {user.role.displayName}
-                </Badge>
-              </DropdownMenuTrigger>
-
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col gap-0.5 py-0.5">
-                      <p className="text-sm font-medium text-foreground">
-                        {user.fullName}
-                      </p>
-                      <p className="truncate font-mono text-xs text-muted-foreground">
-                        @{user.username}
-                      </p>
-                    </div>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={isSigningOut}
-                  onClick={handleLogout}
-                  className="cursor-pointer py-2"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  <span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
           {children}
-        </main>
-      </div>
-    </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
