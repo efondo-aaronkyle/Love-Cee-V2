@@ -33,7 +33,7 @@ async function ModuleGuardContent({ permission, children }: ModuleGuardProps) {
 function ModuleGuardSkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
-      <div className="space-y-2 border-b border-border pb-5">
+      <div className="space-y-2">
         <Skeleton className="h-8 w-52" />
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>

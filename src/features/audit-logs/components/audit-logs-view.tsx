@@ -251,6 +251,7 @@ export function AuditLogsView() {
                       <EmptyState
                         title="No audit events match your filters"
                         description="Widen your date range or clear your search filter to inspect recorded activity."
+                        icon={<Activity className="size-4" />}
                       />
                     </TableCell>
                   </TableRow>

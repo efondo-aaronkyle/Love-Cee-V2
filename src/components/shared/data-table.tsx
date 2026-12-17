@@ -55,6 +55,7 @@ interface DataTableProps<TData extends RowData> {
   pageSize?: number;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIcon?: ReactNode;
   emptyAction?: ReactNode;
   skeletonRows?: number;
 }
@@ -77,6 +78,7 @@ export function DataTable<TData extends RowData>({
   pageSize = 10,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your filters or create a new record.",
+  emptyIcon,
   emptyAction,
   skeletonRows = 6,
 }: DataTableProps<TData>) {
@@ -175,6 +177,7 @@ export function DataTable<TData extends RowData>({
                   <EmptyState
                     title={emptyTitle}
                     description={emptyDescription}
+                    icon={emptyIcon}
                     action={emptyAction}
                   />
                 </TableCell>

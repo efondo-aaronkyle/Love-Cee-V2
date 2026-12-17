@@ -1,5 +1,6 @@
 "use client";
 
+import { TrendingUp } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -9,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { IconStack } from "@/components/reui/icon-stack";
 import type { DailySalesPoint } from "@/features/orders/types";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
 
@@ -19,8 +21,13 @@ interface RevenueTrendChartProps {
 export function RevenueTrendChart({ data }: RevenueTrendChartProps) {
   if (data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-        No completed sales recorded in this date range.
+      <div className="flex h-64 flex-col items-center justify-center gap-2.5 text-center">
+        <IconStack aria-hidden="true" className="h-16 w-14">
+          <TrendingUp className="size-3.5" />
+        </IconStack>
+        <p className="text-sm text-muted-foreground">
+          No completed sales recorded in this date range.
+        </p>
       </div>
     );
   }

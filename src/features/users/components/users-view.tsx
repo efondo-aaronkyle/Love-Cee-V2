@@ -288,6 +288,7 @@ export function UsersView({
         onRetry={() => usersQuery.refetch()}
         emptyTitle="No staff accounts found"
         emptyDescription="Adjust your search filter or add a new staff member."
+        emptyIcon={<Users className="size-4" />}
       />
 
       <UserFormDialog

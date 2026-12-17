@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bell, CheckCircle2, Package } from "lucide-react";
 import type { LowStockAlertSummary } from "@/features/auth/types";
 import { queryKeys } from "@/lib/query-keys";
+import { IconStack } from "@/components/reui/icon-stack";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -136,17 +137,18 @@ export function LowStockIndicator({ enabled }: LowStockIndicatorProps) {
               ))}
             </div>
           ) : totalAlerts === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-center">
-              <CheckCircle2
-                className="size-6 text-status-healthy"
-                aria-hidden="true"
-              />
-              <p className="text-sm font-medium text-foreground">
-                All items stocked
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Every active menu item is above threshold.
-              </p>
+            <div className="flex flex-col items-center gap-2 py-5 text-center">
+              <IconStack aria-hidden="true" className="h-16 w-14">
+                <CheckCircle2 className="size-3.5 text-status-healthy" />
+              </IconStack>
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-foreground">
+                  All items stocked
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Every active menu item is above threshold.
+                </p>
+              </div>
             </div>
           ) : (
             <ul className="space-y-1">
