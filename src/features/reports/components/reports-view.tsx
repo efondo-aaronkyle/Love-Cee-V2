@@ -13,6 +13,10 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
+import {
   DataTable,
   type DataTableColumnDef,
 } from "@/components/shared/data-table";
@@ -313,70 +317,77 @@ export function ReportsView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Reports"
-        description="Timezone-accurate Sales, Product Performance, and Inventory Valuation reporting."
-        actions={
-          <div className="no-print flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleExportCsv}
-              className="h-10 gap-2 bg-card"
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Export CSV
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.print()}
-              className="h-10 gap-2 bg-card"
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              Print
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Tabs + Date Range */}
-      <div className="no-print flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          className="inline-flex rounded-lg border border-border bg-card p-1"
-          role="tablist"
-          aria-label="Report type"
-        >
-          {REPORT_TABS.map((tab) => {
-            const active = activeTab === tab.value;
-            return (
-              <button
-                key={tab.value}
+      <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
+        <PageHeader
+          title="Reports"
+          description="Timezone-accurate Sales, Product Performance, and Inventory Valuation reporting."
+          actions={
+            <div className="no-print flex items-center gap-2">
+              <Button
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.value)}
-                className={cn(
-                  "min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-secondary",
-                )}
+                variant="outline"
+                onClick={handleExportCsv}
+                className="h-10 gap-2 bg-card"
               >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+                <Download className="size-4" aria-hidden="true" />
+                Export CSV
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.print()}
+                className="h-10 gap-2 bg-card"
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                Print
+              </Button>
+            </div>
+          }
+        />
 
-        {activeTab !== "inventory" ? (
-          <DateRangeFilter value={dateRange} onChange={setDateRange} />
-        ) : null}
-      </div>
+        {/* Tabs + Date Range */}
+        <div className="no-print flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            className="inline-flex rounded-lg border border-border bg-card p-1"
+            role="tablist"
+            aria-label="Report type"
+          >
+            {REPORT_TABS.map((tab) => {
+              const active = activeTab === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={cn(
+                    "min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground hover:bg-secondary",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab !== "inventory" ? (
+            <DateRangeFilter value={dateRange} onChange={setDateRange} />
+          ) : null}
+        </div>
+      </AnimatedContent>
 
       {/* Sales Report Tab */}
       {activeTab === "sales" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="sales"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.08}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Sales"
@@ -480,12 +491,17 @@ export function ReportsView() {
             emptyTitle="No sales data in this period"
             emptyDescription="Complete POS orders or widen your date range to inspect daily sales totals."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
 
       {/* Product Performance Tab */}
       {activeTab === "products" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="products"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.04}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Item Gross Revenue"
@@ -595,12 +611,17 @@ export function ReportsView() {
             emptyTitle="No product sales recorded"
             emptyDescription="Product performance rankings appear once orders are completed in this date range."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
 
       {/* Inventory Valuation Tab */}
       {activeTab === "inventory" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="inventory"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.04}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Retail Valuation"
@@ -674,7 +695,7 @@ export function ReportsView() {
             emptyTitle="No active inventory items"
             emptyDescription="Add products in Inventory Management to see valuation reports."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
     </div>
   );

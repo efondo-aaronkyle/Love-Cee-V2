@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -105,7 +109,7 @@ export function PosView() {
   }
 
   return (
-    <div className="space-y-5">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-5">
       <div className="no-print">
         <PageHeader
           title="Point of Sale"
@@ -225,6 +229,6 @@ export function PosView() {
         receipt={activeReceipt}
         onClose={() => setActiveReceipt(null)}
       />
-    </div>
+    </AnimatedContent>
   );
 }

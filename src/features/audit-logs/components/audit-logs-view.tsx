@@ -12,6 +12,10 @@ import {
   Store,
 } from "lucide-react";
 import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
+import {
   DateRangeFilter,
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
@@ -88,7 +92,7 @@ export function AuditLogsView() {
     "All Modules";
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Audit Logs"
         description="Immutable governance trail of sign-ins, POS orders, stock changes, and staff administration."
@@ -365,6 +369,6 @@ export function AuditLogsView() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </div>
+    </AnimatedContent>
   );
 }

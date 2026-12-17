@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { Loader2, Lock, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -301,10 +305,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Roles & Permissions"
-        description="Configure granular module access across Love.cee staff roles. Changes take effect immediately."
+        description="Configure granular module access across Love Cee staff roles. Changes take effect immediately."
         actions={
           <PermissionGate
             granted={permissions}
@@ -430,6 +434,6 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </AnimatedContent>
   );
 }

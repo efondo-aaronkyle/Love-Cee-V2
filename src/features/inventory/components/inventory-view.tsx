@@ -12,6 +12,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   DataTable,
@@ -238,10 +242,10 @@ export function InventoryView({ permissions }: InventoryViewProps) {
     "Active Menu";
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Inventory Management"
-        description="Manage Love.cee bakery products, pricing, low-stock thresholds, and audited stock adjustments."
+        description="Manage Love Cee bakery products, pricing, low-stock thresholds, and audited stock adjustments."
         actions={
           <PermissionGate
             granted={permissions}
@@ -413,6 +417,6 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         isPending={archiveMutation.isPending}
         onConfirm={handleConfirmArchive}
       />
-    </div>
+    </AnimatedContent>
   );
 }

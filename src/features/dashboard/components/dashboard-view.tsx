@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
+import {
   DateRangeFilter,
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
@@ -41,7 +45,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
   const data = dashboardQuery.data;
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Sales Dashboard"
         description="Timezone-accurate revenue KPIs, best-selling bakery items, and order history."
@@ -216,6 +220,6 @@ export function DashboardView({ permissions }: DashboardViewProps) {
       {canViewOrders ? (
         <OrderHistorySection dateRange={dateRange} permissions={permissions} />
       ) : null}
-    </div>
+    </AnimatedContent>
   );
 }

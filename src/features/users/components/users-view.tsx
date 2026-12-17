@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Search, UserCheck, UserX, Users } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   DataTable,
@@ -189,10 +193,10 @@ export function UsersView({
   );
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Staff Users"
-        description="Manage Love.cee staff accounts, counter role assignments, and session access."
+        description="Manage Love Cee staff accounts, counter role assignments, and session access."
         actions={
           <PermissionGate
             granted={permissions}
@@ -303,6 +307,6 @@ export function UsersView({
         isPending={deactivateMutation.isPending}
         onConfirm={handleConfirmDeactivate}
       />
-    </div>
+    </AnimatedContent>
   );
 }
