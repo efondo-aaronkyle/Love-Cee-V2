@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ModuleGuard } from "@/components/shared/module-guard";
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import { InventoryView } from "@/features/inventory/components/inventory-view";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getCurrentActor } from "@/server/auth/session";
 
 export const metadata: Metadata = {
   title: "Inventory",
 };
 
+async function InventoryContent() {
+  const actor = await getCurrentActor();
+  if (!actor) {
+    redirect("/login");
+  }
+
+  return <InventoryView permissions={actor.permissions} />;
+}
+
 export default function InventoryPage() {
   return (
     <ModuleGuard permission={PERMISSIONS.PRODUCTS_VIEW}>
-      <ModulePlaceholder
-        title="Inventory Management"
-        description="Manage bakery products, pricing, low-stock thresholds, and stock adjustments."
-        phaseLabel="Phase 3"
-        scopeNote="The live Low-Stock Alert monitor in the header is already reading from MySQL. Full product CRUD, TanStack Table catalog, and stock adjustment logging arrive next in Phase 3."
-      />
+      <InventoryContent />
     </ModuleGuard>
   );
 }
