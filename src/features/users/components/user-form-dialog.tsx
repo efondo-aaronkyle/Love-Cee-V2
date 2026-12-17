@@ -1,0 +1,305 @@
+"use client";
+
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import type { RoleItem } from "@/features/roles/types";
+import {
+  useCreateUser,
+  useUpdateUser,
+} from "@/features/users/hooks/use-users";
+import type { StaffUserItem } from "@/features/users/types";
+import { ApiClientError } from "@/lib/api-client";
+import { SYSTEM_ROLES } from "@/lib/permissions";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+
+interface UserFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  roles: readonly RoleItem[];
+  editingUser: StaffUserItem | null;
+  currentUserId: number;
+  actorIsSuperadmin: boolean;
+}
+
+function UserFormBody({
+  roles,
+  editingUser,
+  currentUserId,
+  actorIsSuperadmin,
+  onClose,
+}: {
+  roles: readonly RoleItem[];
+  editingUser: StaffUserItem | null;
+  currentUserId: number;
+  actorIsSuperadmin: boolean;
+  onClose: () => void;
+}) {
+  const isEditing = editingUser !== null;
+  const isSelf = editingUser?.id === currentUserId;
+  const createMutation = useCreateUser();
+  const updateMutation = useUpdateUser();
+
+  const assignableRoles = roles.filter(
+    (role) => actorIsSuperadmin || role.name !== SYSTEM_ROLES.SUPERADMIN,
+  );
+
+  const [fullName, setFullName] = useState(editingUser?.fullName ?? "");
+  const [username, setUsername] = useState(editingUser?.username ?? "");
+  const [email, setEmail] = useState(editingUser?.email ?? "");
+  const [password, setPassword] = useState("");
+  const [roleId, setRoleId] = useState(
+    editingUser
+      ? String(editingUser.roleId)
+      : assignableRoles[0]
+        ? String(assignableRoles[0].id)
+        : "",
+  );
+  const [isActive, setIsActive] = useState(editingUser?.isActive ?? true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const selectedRoleLabel =
+    roles.find((r) => String(r.id) === roleId)?.displayName ?? "Select role";
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    const parsedRoleId = Number(roleId);
+    if (!Number.isSafeInteger(parsedRoleId) || parsedRoleId <= 0) {
+      setErrorMessage("Please select a valid staff role.");
+      return;
+    }
+
+    if (!isEditing && password.length < 8) {
+      setErrorMessage("Password must be at least 8 characters.");
+      return;
+    }
+
+    try {
+      if (isEditing && editingUser) {
+        await updateMutation.mutateAsync({
+          id: editingUser.id,
+          input: {
+            fullName: fullName.trim(),
+            username: username.trim().toLowerCase(),
+            email: email.trim().toLowerCase(),
+            password: password.trim() || undefined,
+            roleId: parsedRoleId,
+            isActive,
+          },
+        });
+        toast.success(`Updated staff account @${username.trim().toLowerCase()}`);
+      } else {
+        await createMutation.mutateAsync({
+          fullName: fullName.trim(),
+          username: username.trim().toLowerCase(),
+          email: email.trim().toLowerCase(),
+          password,
+          roleId: parsedRoleId,
+        });
+        toast.success(`Created staff account @${username.trim().toLowerCase()}`);
+      }
+
+      onClose();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiClientError
+          ? error.message
+          : "Unable to save staff account.",
+      );
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {errorMessage ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {errorMessage}
+        </div>
+      ) : null}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="staff-fullname">Full Name</Label>
+        <Input
+          id="staff-fullname"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="e.g. Maria Santos"
+          className="h-10 bg-background"
+          required
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="staff-username">Username</Label>
+          <Input
+            id="staff-username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="maria.cashier"
+            className="h-10 bg-background font-mono"
+            required
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="staff-role">Assigned Role</Label>
+          <Select
+            value={roleId}
+            disabled={isSelf}
+            onValueChange={(value) => {
+              if (value) setRoleId(value);
+            }}
+          >
+            <SelectTrigger id="staff-role" className="h-10 w-full bg-background">
+              <SelectValue>{selectedRoleLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {assignableRoles.map((role) => (
+                <SelectItem key={role.id} value={String(role.id)}>
+                  {role.displayName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="staff-email">Email Address</Label>
+        <Input
+          id="staff-email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="maria@lovecee.local"
+          className="h-10 bg-background"
+          required
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="staff-password">
+          {isEditing ? "New Password (Optional)" : "Password"}
+        </Label>
+        <Input
+          id="staff-password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder={
+            isEditing ? "Leave blank to keep current password" : "Min 8 characters"
+          }
+          className="h-10 bg-background"
+        />
+      </div>
+
+      {isEditing && !isSelf ? (
+        <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5">
+          <div>
+            <Label htmlFor="staff-active" className="text-sm font-medium">
+              Account Active
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Turning off immediately revokes all active counter sessions.
+            </p>
+          </div>
+          <Switch
+            id="staff-active"
+            checked={isActive}
+            onCheckedChange={setIsActive}
+          />
+        </div>
+      ) : null}
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={onClose}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={isPending}
+          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+        >
+          {isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Saving…
+            </>
+          ) : isEditing ? (
+            "Save Changes"
+          ) : (
+            "Create Account"
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function UserFormDialog({
+  open,
+  onOpenChange,
+  roles,
+  editingUser,
+  currentUserId,
+  actorIsSuperadmin,
+}: UserFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-heading text-xl">
+            {editingUser ? "Edit Staff Account" : "Add Staff Account"}
+          </DialogTitle>
+          <DialogDescription>
+            {editingUser
+              ? "Update account details, assigned role, or reset password."
+              : "Create a staff login with role-based counter permissions."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {open ? (
+          <UserFormBody
+            key={editingUser ? `edit-${editingUser.id}` : "create-user"}
+            roles={roles}
+            editingUser={editingUser}
+            currentUserId={currentUserId}
+            actorIsSuperadmin={actorIsSuperadmin}
+            onClose={() => onOpenChange(false)}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
