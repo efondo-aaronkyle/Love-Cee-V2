@@ -8,6 +8,7 @@ export type Database = MySql2Database<typeof schema>;
 
 declare global {
   var __loveCeeMysqlPool: Pool | undefined;
+  var __loveCeeDb: Database | undefined;
 }
 
 function getPool(): Pool {
@@ -25,15 +26,19 @@ function getPool(): Pool {
     decimalNumbers: true,
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalThis.__loveCeeMysqlPool = pool;
-  }
-
+  // Always cache process-wide so production Turbopack chunks share one MySQL pool.
+  globalThis.__loveCeeMysqlPool = pool;
   return pool;
 }
 
 export function getDb(): Database {
-  return drizzle(getPool(), { schema, mode: "default" });
+  if (globalThis.__loveCeeDb) {
+    return globalThis.__loveCeeDb;
+  }
+
+  const db = drizzle(getPool(), { schema, mode: "default" });
+  globalThis.__loveCeeDb = db;
+  return db;
 }
 
 export async function pingDatabase(): Promise<boolean> {

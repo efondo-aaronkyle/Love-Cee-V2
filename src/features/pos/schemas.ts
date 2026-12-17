@@ -40,12 +40,14 @@ export const createOrderSchema = z.object({
     .string()
     .trim()
     .max(120, "Customer name is too long")
+    .nullable()
     .optional()
     .transform((val) => (val && val.length > 0 ? val : null)),
   notes: z
     .string()
     .trim()
     .max(255, "Notes must be 255 characters or fewer")
+    .nullable()
     .optional()
     .transform((val) => (val && val.length > 0 ? val : null)),
   items: z

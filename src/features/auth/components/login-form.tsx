@@ -108,7 +108,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         </div>
         <div className="space-y-1 pt-1">
           <CardTitle className="font-heading text-2xl font-semibold">
-            Staff Sign In
+            <h1>Staff Sign In</h1>
           </CardTitle>
           <CardDescription className="text-sm text-muted-foreground">
             Enter your staff username or email to open the counter workspace.

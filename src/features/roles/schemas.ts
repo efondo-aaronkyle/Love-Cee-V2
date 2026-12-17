@@ -24,6 +24,7 @@ export const createRoleSchema = z.object({
     .string()
     .trim()
     .max(255, "Description must be 255 characters or fewer")
+    .nullable()
     .optional()
     .transform((val) => (val && val.length > 0 ? val : null)),
   permissionKeys: z.array(permissionKeySchema).default([]),
@@ -41,6 +42,7 @@ export const updateRoleSchema = z.object({
     .string()
     .trim()
     .max(255, "Description must be 255 characters or fewer")
+    .nullable()
     .optional()
     .transform((val) => (val && val.length > 0 ? val : null)),
   permissionKeys: z.array(permissionKeySchema),

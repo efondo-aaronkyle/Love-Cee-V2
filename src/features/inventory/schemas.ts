@@ -35,6 +35,7 @@ export const createProductSchema = z.object({
     .string()
     .trim()
     .max(255, "Description must be 255 characters or fewer")
+    .nullable()
     .optional()
     .transform((value) => (value && value.length > 0 ? value : null)),
   categoryId: z.coerce
@@ -71,6 +72,7 @@ export const updateProductSchema = z.object({
     .string()
     .trim()
     .max(255, "Description must be 255 characters or fewer")
+    .nullable()
     .optional()
     .transform((value) => (value && value.length > 0 ? value : null)),
   categoryId: z.coerce
