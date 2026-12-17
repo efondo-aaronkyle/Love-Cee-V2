@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import type { ZodType } from "zod";
 
 export type FieldErrors = Record<string, string[]>;
 
@@ -83,6 +84,33 @@ export function okResponse<T>(
   status = 200,
 ): NextResponse<ApiSuccessEnvelope<T>> {
   return NextResponse.json({ ok: true, data }, { status });
+}
+
+export function parseOrThrow<T>(
+  schema: ZodType<T>,
+  input: unknown,
+  message = "Please check the submitted fields",
+): T {
+  const parsed = schema.safeParse(input);
+  if (parsed.success) {
+    return parsed.data;
+  }
+
+  const fieldErrors: FieldErrors = {};
+  for (const issue of parsed.error.issues) {
+    const key = issue.path.length > 0 ? issue.path.join(".") : "form";
+    fieldErrors[key] = [...(fieldErrors[key] ?? []), issue.message];
+  }
+
+  throw new ValidationError(message, fieldErrors);
+}
+
+export function parsePositiveIntId(rawId: string, label = "ID"): number {
+  const parsed = Number(rawId);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new ValidationError(`Invalid ${label}`);
+  }
+  return parsed;
 }
 
 export function toErrorResponse(error: unknown): NextResponse<ApiErrorEnvelope> {
