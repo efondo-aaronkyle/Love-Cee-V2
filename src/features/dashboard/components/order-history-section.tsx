@@ -56,9 +56,9 @@ export function OrderHistorySection({
 }: OrderHistorySectionProps) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"all" | "completed" | "voided">("all");
-  const [paymentMethod, setPaymentMethod] = useState<
-    "all" | "cash" | "gcash" | "card"
-  >("all");
+  const [paymentMethod, setPaymentMethod] = useState<"all" | "cash" | "gcash">(
+    "all",
+  );
   const [page, setPage] = useState(1);
 
   const [viewingReceipt, setViewingReceipt] = useState<ReceiptOrder | null>(
@@ -130,7 +130,7 @@ export function OrderHistorySection({
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Receipt # or customer…"
+              placeholder="Receipt # or order type…"
               aria-label="Search orders"
               className="h-10 bg-card pl-9 text-sm"
             />
@@ -165,7 +165,7 @@ export function OrderHistorySection({
             value={paymentMethod}
             onValueChange={(value) => {
               if (value) {
-                setPaymentMethod(value as "all" | "cash" | "gcash" | "card");
+                setPaymentMethod(value as "all" | "cash" | "gcash");
                 setPage(1);
               }
             }}
@@ -176,16 +176,13 @@ export function OrderHistorySection({
                   ? "All Payments"
                   : paymentMethod === "gcash"
                     ? "GCash"
-                    : paymentMethod === "card"
-                      ? "Card"
-                      : "Cash"}
+                    : "Cash"}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Payments</SelectItem>
               <SelectItem value="cash">Cash</SelectItem>
               <SelectItem value="gcash">GCash</SelectItem>
-              <SelectItem value="card">Card</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -216,7 +213,7 @@ export function OrderHistorySection({
                     Date &amp; Time
                   </TableHead>
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Cashier / Customer
+                    Cashier / Order Type
                   </TableHead>
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Payment
@@ -274,6 +271,7 @@ export function OrderHistorySection({
                       <EmptyState
                         title="No orders found"
                         description="Completed counter orders within this date range will appear here."
+                        icon={<ReceiptText className="size-4" />}
                       />
                     </TableCell>
                   </TableRow>

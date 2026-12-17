@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ProductItem } from "@/features/inventory/types";
-import { computeCartSummary, createOrderSchema } from "@/features/pos/schemas";
+import {
+  calculateDiscountCents,
+  computeCartSummary,
+  createOrderSchema,
+} from "@/features/pos/schemas";
 import { useCartStore } from "@/features/pos/store/cart-store";
 
 const RED_VELVET: ProductItem = {
@@ -49,7 +53,25 @@ describe("computeCartSummary & createOrderSchema", () => {
     });
   });
 
-  it("rejects empty cart items and missing idempotency key", () => {
+  it("calculates amount and percentage discounts cleanly in integer minor units", () => {
+    expect(calculateDiscountCents(38500, "amount", 50)).toBe(5000);
+    expect(calculateDiscountCents(38500, "amount", 999)).toBe(38500);
+    expect(calculateDiscountCents(38500, "percent", 10)).toBe(3850);
+    expect(calculateDiscountCents(38500, "percent", 150)).toBe(38500);
+    expect(calculateDiscountCents(38500, "percent", 0)).toBe(0);
+  });
+
+  it("rejects card payment method and empty cart items", () => {
+    expect(
+      createOrderSchema.safeParse({
+        idempotencyKey: "valid-key-12345",
+        paymentMethod: "card",
+        discountCents: 0,
+        tenderedCents: 10000,
+        items: [{ productId: 1, quantity: 1 }],
+      }).success,
+    ).toBe(false);
+
     expect(
       createOrderSchema.safeParse({
         idempotencyKey: "short",

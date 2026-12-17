@@ -2,7 +2,11 @@
 
 import { create } from "zustand";
 import type { ProductItem } from "@/features/inventory/types";
-import type { PaymentMethodOption } from "@/features/pos/schemas";
+import type {
+  DiscountMode,
+  OrderTypeOption,
+  PaymentMethodOption,
+} from "@/features/pos/schemas";
 
 export interface CartItem {
   productId: number;
@@ -27,8 +31,9 @@ function generateIdempotencyKey(): string {
 interface CartState {
   items: CartItem[];
   paymentMethod: PaymentMethodOption;
+  discountMode: DiscountMode;
   discountCents: number;
-  customerName: string;
+  orderType: OrderTypeOption;
   notes: string;
   idempotencyKey: string;
 
@@ -38,8 +43,9 @@ interface CartState {
   setItemQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   setPaymentMethod: (method: PaymentMethodOption) => void;
+  setDiscountMode: (mode: DiscountMode) => void;
   setDiscountCents: (cents: number) => void;
-  setCustomerName: (name: string) => void;
+  setOrderType: (orderType: OrderTypeOption) => void;
   setNotes: (notes: string) => void;
   syncCatalogStock: (products: readonly ProductItem[]) => void;
   clearCart: () => void;
@@ -48,8 +54,9 @@ interface CartState {
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   paymentMethod: "cash",
+  discountMode: "amount",
   discountCents: 0,
-  customerName: "",
+  orderType: "Walk-in",
   notes: "",
   idempotencyKey: generateIdempotencyKey(),
 
@@ -159,13 +166,20 @@ export const useCartStore = create<CartState>((set, get) => ({
   setPaymentMethod: (paymentMethod) =>
     set({ paymentMethod, idempotencyKey: generateIdempotencyKey() }),
 
+  setDiscountMode: (discountMode) =>
+    set({
+      discountMode,
+      discountCents: 0,
+      idempotencyKey: generateIdempotencyKey(),
+    }),
+
   setDiscountCents: (discountCents) =>
     set({
       discountCents: Math.max(0, Math.trunc(discountCents)),
       idempotencyKey: generateIdempotencyKey(),
     }),
 
-  setCustomerName: (customerName) => set({ customerName }),
+  setOrderType: (orderType) => set({ orderType }),
   setNotes: (notes) => set({ notes }),
 
   syncCatalogStock: (products) => {
@@ -210,8 +224,9 @@ export const useCartStore = create<CartState>((set, get) => ({
     set({
       items: [],
       paymentMethod: "cash",
+      discountMode: "amount",
       discountCents: 0,
-      customerName: "",
+      orderType: "Walk-in",
       notes: "",
       idempotencyKey: generateIdempotencyKey(),
     }),

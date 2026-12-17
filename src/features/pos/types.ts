@@ -1,4 +1,4 @@
-import type { PaymentMethodOption } from "./schemas";
+import type { RecordedPaymentMethod } from "./schemas";
 
 export interface ReceiptLineItem {
   id: number;
@@ -14,7 +14,7 @@ export interface ReceiptOrder {
   id: number;
   receiptNumber: string;
   status: "completed" | "voided";
-  paymentMethod: PaymentMethodOption;
+  paymentMethod: RecordedPaymentMethod;
   subtotalCents: number;
   discountCents: number;
   totalCents: number;

@@ -94,9 +94,7 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             <p className="font-heading text-lg font-bold tracking-tight text-[#9d1a1f]">
               Love Cee
             </p>
-            <p className="text-[11px] text-[#63524a]">
-              Cookie Shop &amp; Desserts
-            </p>
+            <p className="text-[11px] text-[#63524a]">Cookie Shop</p>
             <p className="pt-1 text-[11px] font-semibold">
               {receipt.receiptNumber}
             </p>
@@ -118,7 +116,12 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             </div>
             {receipt.customerName ? (
               <div className="flex justify-between">
-                <span className="text-[#63524a]">Customer:</span>
+                <span className="text-[#63524a]">
+                  {receipt.customerName === "Walk-in" ||
+                  receipt.customerName === "Online"
+                    ? "Order Type:"
+                    : "Customer:"}
+                </span>
                 <span>{receipt.customerName}</span>
               </div>
             ) : null}
@@ -147,15 +150,17 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
           <div className="my-3 border-t border-dashed border-[#d6cbb8]" />
 
           <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-[#63524a]">Subtotal</span>
-              <span>{formatMoney(receipt.subtotalCents)}</span>
-            </div>
             {receipt.discountCents > 0 ? (
-              <div className="flex justify-between">
-                <span className="text-[#63524a]">Discount</span>
-                <span>−{formatMoney(receipt.discountCents)}</span>
-              </div>
+              <>
+                <div className="flex justify-between">
+                  <span className="text-[#63524a]">Subtotal</span>
+                  <span>{formatMoney(receipt.subtotalCents)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#63524a]">Discount</span>
+                  <span>−{formatMoney(receipt.discountCents)}</span>
+                </div>
+              </>
             ) : null}
             <div className="flex justify-between pt-1 text-sm font-bold text-[#261815]">
               <span>TOTAL</span>

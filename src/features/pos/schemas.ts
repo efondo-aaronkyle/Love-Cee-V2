@@ -3,11 +3,22 @@ import {
   addMinorUnits,
   calculateChange,
   multiplyMinorUnits,
+  toMinorUnits,
   type ChangeCalculation,
 } from "@/lib/money";
 
-export const paymentMethods = ["cash", "gcash", "card"] as const;
+export const paymentMethods = ["cash", "gcash"] as const;
 export type PaymentMethodOption = (typeof paymentMethods)[number];
+
+/** Includes legacy `"card"` for reading historical orders/receipts cleanly. */
+export const recordedPaymentMethods = ["cash", "gcash", "card"] as const;
+export type RecordedPaymentMethod = (typeof recordedPaymentMethods)[number];
+
+export const discountModes = ["amount", "percent"] as const;
+export type DiscountMode = (typeof discountModes)[number];
+
+export const orderTypes = ["Walk-in", "Online"] as const;
+export type OrderTypeOption = (typeof orderTypes)[number];
 
 export const orderItemInputSchema = z.object({
   productId: z.number().int().positive("Invalid product ID"),
@@ -69,6 +80,31 @@ export interface CartSummaryMath {
   discountCents: number;
   totalCents: number;
   change: ChangeCalculation;
+}
+
+/**
+ * Converts a user-entered peso amount or percentage (0–100) into clamped integer minor units.
+ */
+export function calculateDiscountCents(
+  subtotalCents: number,
+  mode: DiscountMode,
+  rawValue: number,
+): number {
+  if (!Number.isFinite(rawValue) || rawValue <= 0 || subtotalCents <= 0) {
+    return 0;
+  }
+
+  if (mode === "percent") {
+    const clampedPercent = Math.min(100, Math.max(0, rawValue));
+    // Convert percentage to integer basis points (0..10_000) to avoid floating-point drift.
+    const basisPoints = Math.round(clampedPercent * 100);
+    return Math.min(
+      Math.round((subtotalCents * basisPoints) / 10_000),
+      subtotalCents,
+    );
+  }
+
+  return Math.min(toMinorUnits(rawValue), subtotalCents);
 }
 
 /**
