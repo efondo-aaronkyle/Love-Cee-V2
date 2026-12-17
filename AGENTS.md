@@ -240,7 +240,7 @@ Before considering any feature complete, verify:
 ## Docker & DevOps Standards
 - **Multi-stage Next.js `Dockerfile`** (`node:22-alpine`) using `output: 'standalone'`, running as a non-root user (`nextjs`), with a container `HEALTHCHECK` against `/api/health`.
 - **Compose Topology**:
-  - `docker-compose.yml` for local development (MySQL 8.4 with `mysqladmin ping` healthcheck + optional app container).
+  - `docker-compose.yml` for local development (containerized MySQL 8.4 with `mysqladmin ping` healthcheck + containerized full-stack Next.js `app` with hot reload).
   - `docker-compose.prod.yml` for production deployment with `depends_on: { db: { condition: service_healthy } }`, named persistent MySQL volumes, and restart policies.
 - **Environment Hygiene**: Maintain `.env.example` with all required variables documented and validated at startup via Zod; never commit `.env` files or secrets.
 
@@ -252,6 +252,19 @@ Before considering any feature complete, verify:
 - **Strict Git Policy**: Do NOT commit or push automatically. The developer will inspect changes and handle git commits/pushing manually.
 
 <!-- BEGIN:nextjs-agent-rules -->
-## Next.js Conventions
-Read the relevant guide in `node_modules/next/dist/docs/` before writing unfamiliar code. Heed deprecation notices and adhere to Next.js App Router conventions.
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
