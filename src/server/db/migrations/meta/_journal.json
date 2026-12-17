@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1797492802702,
+      "tag": "0000_init_love_cee_schema",
+      "breakpoints": true
+    }
+  ]
+}
