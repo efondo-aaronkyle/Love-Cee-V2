@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-sans: "Inter Variable", Inter, Arial, sans-serif;
+  --font-heading: "Sora Variable", Sora, Arial, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
   --color-card: var(--card);
@@ -59,7 +59,7 @@
 }
 
 :root {
-  /* Love.cee V2 — Warm Artisanal Bakery Light Palette (Default) */
+  /* Love Cee V2 — Warm Artisanal Bakery Light Palette (Default) */
   --background: #f4f0e5;
   --foreground: #261815;
   --card: #fbf9f3;
