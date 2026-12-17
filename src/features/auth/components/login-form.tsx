@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import type { AuthUser } from "@/features/auth/types";
 import { getDefaultRouteForPermissions } from "@/lib/navigation";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -17,10 +17,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { AnimatedContent } from "@/components/reactbits/animated-content";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
-interface LoginFormProps {
+interface LoginFormProps extends React.ComponentProps<"div"> {
   nextPath?: string;
 }
 
@@ -35,7 +43,7 @@ function getSafeNextPath(nextPath?: string): string | null {
   return nextPath;
 }
 
-export function LoginForm({ nextPath }: LoginFormProps) {
+export function LoginForm({ className, nextPath, ...props }: LoginFormProps) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -79,8 +87,13 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
       toast.success(`Welcome back, ${payload.data.user.fullName}`);
 
+      const searchNext =
+        typeof window !== "undefined"
+          ? (new URLSearchParams(window.location.search).get("next") ??
+            undefined)
+          : undefined;
       const destination =
-        getSafeNextPath(nextPath) ??
+        getSafeNextPath(nextPath ?? searchNext) ??
         getDefaultRouteForPermissions(payload.data.user.permissions);
 
       router.replace(destination);
@@ -91,116 +104,109 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   }
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-sm">
-      <CardHeader className="space-y-3 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-primary font-heading text-lg font-bold text-primary-foreground">
-            Lc
-          </div>
-          <div>
-            <p className="font-heading text-xl font-semibold tracking-tight text-foreground">
-              Love.cee
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Bakery POS &amp; Inventory System
-            </p>
-          </div>
-        </div>
-        <div className="space-y-1 pt-1">
-          <CardTitle className="font-heading text-2xl font-semibold">
-            <h1>Staff Sign In</h1>
+    <AnimatedContent
+      trigger="mount"
+      distance={28}
+      duration={0.52}
+      delay={0.06}
+      stagger={0.08}
+      ease="power3.out"
+      className={cn("flex flex-col gap-3", className)}
+      {...props}
+    >
+      <Card className="border-border bg-card shadow-sm">
+        <CardHeader className="text-center">
+          <CardTitle className="font-heading text-xl font-semibold">
+            <h1>Welcome back</h1>
           </CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">
-            Enter your staff username or email to open the counter workspace.
-          </CardDescription>
-        </div>
-      </CardHeader>
+          <CardDescription>Sign in with your account</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <FieldGroup>
+              {serverError ? (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+                >
+                  {serverError}
+                </div>
+              ) : null}
 
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          {serverError ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
-            >
-              {serverError}
-            </div>
-          ) : null}
+              <Field data-invalid={Boolean(errors.identifier) || undefined}>
+                <FieldLabel htmlFor="identifier">Username or Email</FieldLabel>
+                <Input
+                  id="identifier"
+                  type="text"
+                  autoComplete="username"
+                  autoFocus
+                  placeholder="e.g. superadmin"
+                  className="h-11 bg-popover"
+                  aria-invalid={Boolean(errors.identifier)}
+                  {...register("identifier")}
+                />
+                {errors.identifier ? (
+                  <FieldError>{errors.identifier.message}</FieldError>
+                ) : null}
+              </Field>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="identifier" className="text-sm font-medium">
-              Username or Email
-            </Label>
-            <Input
-              id="identifier"
-              type="text"
-              autoComplete="username"
-              autoFocus
-              placeholder="e.g. superadmin"
-              className="h-11 bg-popover"
-              aria-invalid={Boolean(errors.identifier)}
-              {...register("identifier")}
-            />
-            {errors.identifier ? (
-              <p className="text-xs text-destructive">
-                {errors.identifier.message}
-              </p>
-            ) : null}
-          </div>
+              <Field data-invalid={Boolean(errors.password) || undefined}>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    className="h-11 bg-popover pr-11"
+                    aria-invalid={Boolean(errors.password)}
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="size-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {errors.password ? (
+                  <FieldError>{errors.password.message}</FieldError>
+                ) : null}
+              </Field>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="password" className="text-sm font-medium">
-              Password
-            </Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                className="h-11 bg-popover pr-11"
-                aria-invalid={Boolean(errors.password)}
-                {...register("password")}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {showPassword ? (
-                  <EyeOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {errors.password ? (
-              <p className="text-xs text-destructive">
-                {errors.password.message}
-              </p>
-            ) : null}
-          </div>
+              <Field>
+                <InteractiveHoverButton
+                  type="submit"
+                  disabled={isSubmitting}
+                  icon={
+                    isSubmitting ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <LockKeyhole className="size-4" />
+                    )
+                  }
+                  className="h-11 w-full"
+                >
+                  {isSubmitting ? "Signing in…" : "Sign In"}
+                </InteractiveHoverButton>
+                <FieldDescription className="text-center">
+                  Need access? Contact an administrator.
+                </FieldDescription>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
 
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-2 h-11 w-full bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Signing in…
-              </>
-            ) : (
-              <>
-                <LockKeyhole className="size-4" aria-hidden="true" />
-                Sign In to Counter
-              </>
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+      <FieldDescription className="px-6 text-center text-xs">
+        Love Cee Cookie Shop · Authorized Staff Only
+      </FieldDescription>
+    </AnimatedContent>
   );
 }
