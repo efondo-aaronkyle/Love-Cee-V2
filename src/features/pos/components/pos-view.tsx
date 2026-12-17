@@ -10,6 +10,7 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { ProductCardSkeleton } from "@/components/shared/skeleton-patterns";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories } from "@/features/inventory/hooks/use-inventory";
@@ -156,26 +157,35 @@ export function PosView() {
               >
                 All Items
               </button>
-              {categories.map((category) => {
-                const active = selectedCategoryId === String(category.id);
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedCategoryId(String(category.id))}
-                    className={cn(
-                      "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground hover:bg-secondary",
-                    )}
-                  >
-                    {category.name}
-                  </button>
-                );
-              })}
+              {categoriesQuery.isLoading
+                ? Array.from({ length: 4 }).map((_, idx) => (
+                    <Skeleton
+                      key={idx}
+                      className="h-10 w-24 rounded-full"
+                    />
+                  ))
+                : categories.map((category) => {
+                    const active = selectedCategoryId === String(category.id);
+                    return (
+                      <button
+                        key={category.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() =>
+                          setSelectedCategoryId(String(category.id))
+                        }
+                        className={cn(
+                          "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-secondary",
+                        )}
+                      >
+                        {category.name}
+                      </button>
+                    );
+                  })}
             </div>
           </div>
 
@@ -189,9 +199,12 @@ export function PosView() {
               onRetry={() => productsQuery.refetch()}
             />
           ) : productsQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              aria-busy="true"
+              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {Array.from({ length: 6 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-[136px] rounded-xl" />
+                <ProductCardSkeleton key={idx} />
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (

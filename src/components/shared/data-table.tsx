@@ -59,6 +59,15 @@ interface DataTableProps<TData extends RowData> {
   skeletonRows?: number;
 }
 
+const SKELETON_COL_WIDTHS = [
+  "max-w-44",
+  "max-w-28",
+  "max-w-24",
+  "max-w-20",
+  "max-w-32",
+  "max-w-16",
+] as const;
+
 export function DataTable<TData extends RowData>({
   columns,
   data,
@@ -98,7 +107,10 @@ export function DataTable<TData extends RowData>({
   const pageIndex = table.state.pagination.pageIndex;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div
+      aria-busy={isLoading || undefined}
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -146,8 +158,13 @@ export function DataTable<TData extends RowData>({
               Array.from({ length: skeletonRows }).map((_, rowIdx) => (
                 <TableRow key={`skeleton-${rowIdx}`}>
                   {columns.map((_col, colIdx) => (
-                    <TableCell key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3.5">
-                      <Skeleton className="h-4 w-full max-w-36" />
+                    <TableCell
+                      key={`skeleton-${rowIdx}-${colIdx}`}
+                      className="px-4 py-3.5"
+                    >
+                      <Skeleton
+                        className={`h-4 w-full ${SKELETON_COL_WIDTHS[colIdx % SKELETON_COL_WIDTHS.length]}`}
+                      />
                     </TableCell>
                   ))}
                 </TableRow>

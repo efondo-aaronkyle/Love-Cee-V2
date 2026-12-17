@@ -11,11 +11,11 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PermissionGate } from "@/components/shared/permission-gate";
+import { RolesMatrixSkeleton } from "@/components/shared/skeleton-patterns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
   useDeleteRole,
@@ -336,10 +336,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
           onRetry={() => rolesQuery.refetch()}
         />
       ) : rolesQuery.isLoading ? (
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <Skeleton className="h-72 rounded-xl" />
-          <Skeleton className="h-96 rounded-xl" />
-        </div>
+        <RolesMatrixSkeleton />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[280px_1fr]">
           {/* Role List */}

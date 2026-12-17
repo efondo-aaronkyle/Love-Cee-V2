@@ -18,7 +18,11 @@ import {
 } from "@/components/shared/date-range-filter";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartSkeleton,
+  RankedListSkeleton,
+  StatCardSkeleton,
+} from "@/components/shared/skeleton-patterns";
 import { useDashboardSummary } from "@/features/dashboard/hooks/use-analytics";
 import { getTodayBusinessDate, shiftBusinessDate } from "@/lib/date-range";
 import { formatMoney } from "@/lib/money";
@@ -72,7 +76,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
           >
             {dashboardQuery.isLoading || !data ? (
               Array.from({ length: 4 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-28 rounded-xl" />
+                <StatCardSkeleton key={idx} />
               ))
             ) : (
               <>
@@ -159,7 +163,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                 </div>
               </div>
               {dashboardQuery.isLoading || !data ? (
-                <Skeleton className="h-64 w-full rounded-lg" />
+                <ChartSkeleton />
               ) : (
                 <RevenueTrendChart data={data.dailyTrend} />
               )}
@@ -176,11 +180,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
               </div>
 
               {dashboardQuery.isLoading || !data ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-10 w-full" />
-                  ))}
-                </div>
+                <RankedListSkeleton rows={5} />
               ) : data.topProducts.length === 0 ? (
                 <p className="py-12 text-center text-sm text-muted-foreground">
                   No item sales in this range yet.

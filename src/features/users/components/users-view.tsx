@@ -220,19 +220,22 @@ export function UsersView({
       <section className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Total Staff Accounts"
-          value={summary?.totalUsers ?? "—"}
+          value={summary?.totalUsers ?? 0}
           icon={<Users className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Active Accounts"
-          value={summary?.activeUsers ?? "—"}
+          value={summary?.activeUsers ?? 0}
           tone="positive"
           icon={<UserCheck className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Deactivated"
-          value={summary?.inactiveUsers ?? "—"}
+          value={summary?.inactiveUsers ?? 0}
           icon={<UserX className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
       </section>
 

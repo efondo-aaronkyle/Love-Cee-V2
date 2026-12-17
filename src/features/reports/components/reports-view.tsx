@@ -25,10 +25,14 @@ import {
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
 import { PageHeader } from "@/components/shared/page-header";
+import {
+  ChartSkeleton,
+  RankedListSkeleton,
+  StatCardSkeleton,
+} from "@/components/shared/skeleton-patterns";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { RevenueTrendChart } from "@/features/dashboard/components/revenue-trend-chart";
 import {
   useInventoryValuationReport,
@@ -394,37 +398,41 @@ export function ReportsView() {
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.totalRevenueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${salesQuery.data?.summary.completedOrders ?? 0} completed orders`}
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Average Order Value"
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.averageOrderValueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${salesQuery.data?.summary.totalUnitsSold ?? 0} units sold`}
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Total Discounts"
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.totalDiscountCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint="Applied at counter"
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Voided Orders"
-              value={salesQuery.data?.summary.voidedOrders ?? "—"}
+              value={salesQuery.data?.summary.voidedOrders ?? 0}
               tone={
                 salesQuery.data && salesQuery.data.summary.voidedOrders > 0
                   ? "warning"
                   : "default"
               }
               hint="Excluded from sales total"
+              isLoading={salesQuery.isLoading}
             />
           </div>
 
@@ -434,7 +442,7 @@ export function ReportsView() {
                 Daily Revenue Breakdown
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
-                <Skeleton className="h-64 w-full" />
+                <ChartSkeleton />
               ) : (
                 <RevenueTrendChart
                   data={[...salesQuery.data.dailyRows].reverse()}
@@ -447,11 +455,7 @@ export function ReportsView() {
                 Payment Method Mix
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
+                <RankedListSkeleton rows={3} showRank={false} />
               ) : (
                 <ul className="space-y-3">
                   {salesQuery.data.paymentBreakdown.map((item) => (
@@ -508,23 +512,33 @@ export function ReportsView() {
               value={
                 productQuery.data
                   ? formatMoney(productQuery.data.totalRevenueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint="Across completed receipts"
+              isLoading={productQuery.isLoading}
             />
             <StatCard
               label="Total Units Sold"
-              value={productQuery.data?.totalUnitsSold ?? "—"}
+              value={productQuery.data?.totalUnitsSold ?? 0}
               hint="All menu items combined"
+              isLoading={productQuery.isLoading}
             />
             <StatCard
               label="Active Selling SKUs"
-              value={productQuery.data?.rows.length ?? "—"}
+              value={productQuery.data?.rows.length ?? 0}
               hint="Items with at least 1 sale"
+              isLoading={productQuery.isLoading}
             />
           </div>
 
-          {productQuery.data && productQuery.data.rows.length > 0 ? (
+          {productQuery.isLoading ? (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
+                Top Products by Revenue
+              </h2>
+              <ChartSkeleton />
+            </div>
+          ) : productQuery.data && productQuery.data.rows.length > 0 ? (
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
                 Top Products by Revenue
@@ -628,18 +642,20 @@ export function ReportsView() {
               value={
                 inventoryQuery.data
                   ? formatMoney(inventoryQuery.data.summary.totalValuationCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${inventoryQuery.data?.summary.totalUnits ?? 0} total units`}
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Active Menu SKUs"
-              value={inventoryQuery.data?.summary.activeSkuCount ?? "—"}
+              value={inventoryQuery.data?.summary.activeSkuCount ?? 0}
               hint="Tracked in live inventory"
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Low-Stock Items"
-              value={inventoryQuery.data?.summary.lowStockCount ?? "—"}
+              value={inventoryQuery.data?.summary.lowStockCount ?? 0}
               tone={
                 inventoryQuery.data &&
                 inventoryQuery.data.summary.lowStockCount > 0
@@ -647,10 +663,11 @@ export function ReportsView() {
                   : "positive"
               }
               hint="At or below alert threshold"
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Out-of-Stock Items"
-              value={inventoryQuery.data?.summary.outOfStockCount ?? "—"}
+              value={inventoryQuery.data?.summary.outOfStockCount ?? 0}
               tone={
                 inventoryQuery.data &&
                 inventoryQuery.data.summary.outOfStockCount > 0
@@ -658,10 +675,18 @@ export function ReportsView() {
                   : "default"
               }
               hint="Needs immediate restock"
+              isLoading={inventoryQuery.isLoading}
             />
           </div>
 
-          {inventoryQuery.data && inventoryQuery.data.byCategory.length > 0 ? (
+          {inventoryQuery.isLoading ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <StatCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : inventoryQuery.data &&
+            inventoryQuery.data.byCategory.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {inventoryQuery.data.byCategory.map((cat) => (
                 <div

@@ -201,7 +201,10 @@ export function OrderHistorySection({
           onRetry={() => ordersQuery.refetch()}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          aria-busy={ordersQuery.isLoading || undefined}
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -234,11 +237,35 @@ export function OrderHistorySection({
                 {ordersQuery.isLoading ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <TableRow key={idx}>
-                      {Array.from({ length: 7 }).map((__, colIdx) => (
-                        <TableCell key={colIdx} className="px-4 py-3.5">
-                          <Skeleton className="h-4 w-24" />
-                        </TableCell>
-                      ))}
+                      <TableCell className="px-4 py-3">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-32" />
+                          <Skeleton className="h-3 w-14" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-3.5 w-28" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-28" />
+                          <Skeleton className="h-3 w-20" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-5 w-14 rounded-full" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-4 w-20" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-5 w-20 rounded-full" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="flex justify-end gap-1.5">
+                          <Skeleton className="h-8 w-20 rounded-md" />
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : items.length === 0 ? (

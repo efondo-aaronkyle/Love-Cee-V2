@@ -270,35 +270,39 @@ export function InventoryView({ permissions }: InventoryViewProps) {
       >
         <StatCard
           label="Active Products"
-          value={summary?.activeSkuCount ?? "—"}
+          value={summary?.activeSkuCount ?? 0}
           hint={`${summary?.totalUnitsInStock ?? 0} total units on hand`}
           icon={<Boxes className="size-4" />}
+          isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Low Stock"
-          value={summary?.lowStockCount ?? "—"}
+          value={summary?.lowStockCount ?? 0}
           hint="At or below alert threshold"
           tone={
             summary && summary.lowStockCount > 0 ? "warning" : "positive"
           }
           icon={<AlertTriangle className="size-4" />}
+          isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Out of Stock"
-          value={summary?.outOfStockCount ?? "—"}
+          value={summary?.outOfStockCount ?? 0}
           hint="Unavailable for POS checkout"
           tone={
             summary && summary.outOfStockCount > 0 ? "danger" : "default"
           }
           icon={<AlertTriangle className="size-4" />}
+          isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Inventory Valuation"
           value={
-            summary ? formatMoney(summary.totalValuationCents) : "—"
+            summary ? formatMoney(summary.totalValuationCents) : formatMoney(0)
           }
           hint="Active retail value"
           icon={<Wallet className="size-4" />}
+          isLoading={productsQuery.isLoading}
         />
       </section>
 

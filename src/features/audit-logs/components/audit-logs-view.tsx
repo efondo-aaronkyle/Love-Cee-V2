@@ -101,27 +101,31 @@ export function AuditLogsView() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Matching Events"
-          value={summary?.totalMatching ?? "—"}
+          value={summary?.totalMatching ?? 0}
           hint="Current filter selection"
           icon={<Activity className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Today's Activity"
-          value={summary?.todayEvents ?? "—"}
+          value={summary?.todayEvents ?? 0}
           hint="Recorded today (Asia/Manila)"
           icon={<Clock className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Auth Sign-Ins / Outs"
-          value={summary?.authEvents ?? "—"}
+          value={summary?.authEvents ?? 0}
           hint="All-time authentication logs"
           icon={<KeyRound className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="POS & Stock Actions"
-          value={summary?.operationalEvents ?? "—"}
+          value={summary?.operationalEvents ?? 0}
           hint="Orders, products & stock"
           icon={<Store className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
       </section>
 
@@ -186,7 +190,10 @@ export function AuditLogsView() {
           onRetry={() => logsQuery.refetch()}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          aria-busy={logsQuery.isLoading || undefined}
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -213,11 +220,29 @@ export function AuditLogsView() {
                 {logsQuery.isLoading ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <TableRow key={idx}>
-                      {Array.from({ length: 5 }).map((__, colIdx) => (
-                        <TableCell key={colIdx} className="px-4 py-3.5">
-                          <Skeleton className="h-4 w-28" />
-                        </TableCell>
-                      ))}
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-3.5 w-28" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-28" />
+                          <Skeleton className="h-3 w-16" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-5 w-16 rounded-full" />
+                          <Skeleton className="h-3.5 w-24" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-3.5 w-52" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="flex justify-end">
+                          <Skeleton className="h-8 w-20 rounded-md" />
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : items.length === 0 ? (
