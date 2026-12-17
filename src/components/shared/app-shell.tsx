@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -136,12 +137,17 @@ function SidebarNav({
 function BrandMark() {
   return (
     <div className="flex items-center gap-3 px-4 py-4">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary font-heading text-base font-bold text-primary-foreground">
-        Lc
-      </div>
+      <Image
+        src="/images/lovecee-logo.png"
+        alt="Love Cee logo"
+        width={38}
+        height={38}
+        priority
+        className="size-9.5 shrink-0 rounded-full object-contain"
+      />
       <div className="min-w-0 leading-tight">
         <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
-          Love.cee
+          Love Cee
         </p>
         <p className="text-[11px] font-medium text-muted-foreground">
           POS &amp; Inventory
@@ -179,7 +185,7 @@ export function AppShell({ user, children }: AppShellProps) {
       }
 
       queryClient.clear();
-      toast.success("Signed out of Love.cee");
+      toast.success("Signed out of Love Cee");
       router.replace("/login");
       router.refresh();
     } catch {
@@ -229,7 +235,7 @@ export function AppShell({ user, children }: AppShellProps) {
               >
                 <SheetHeader className="border-b border-sidebar-border p-0">
                   <SheetTitle className="sr-only">
-                    Love.cee Navigation
+                    Love Cee Navigation
                   </SheetTitle>
                   <BrandMark />
                 </SheetHeader>
@@ -242,7 +248,7 @@ export function AppShell({ user, children }: AppShellProps) {
             </Sheet>
 
             <span className="font-heading text-lg font-semibold text-foreground lg:hidden">
-              Love.cee
+              Love Cee
             </span>
           </div>
 

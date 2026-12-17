@@ -1,5 +1,5 @@
 /**
- * Single Source of Truth for Love.cee V2 RBAC permission keys.
+ * Single Source of Truth for Love Cee V2 RBAC permission keys.
  * Shared across database seeding, backend authorization guards,
  * navigation filtering, and client PermissionGate checks.
  */

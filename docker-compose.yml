@@ -40,7 +40,7 @@ services:
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: mysql://${MYSQL_USER:-lovecee}:${MYSQL_PASSWORD:-lovecee_dev_password}@db:3306/${MYSQL_DATABASE:-love_cee_v2}?allowPublicKeyRetrieval=true
       JWT_SECRET: ${JWT_SECRET:-lovecee_local_dev_jwt_secret_change_in_prod_32chars}
-      SHOP_NAME: ${SHOP_NAME:-Love.cee}
+      SHOP_NAME: ${SHOP_NAME:-Love Cee}
       SHOP_TIMEZONE: ${SHOP_TIMEZONE:-Asia/Manila}
       SHOP_CURRENCY: ${SHOP_CURRENCY:-PHP}
       SHOP_LOCALE: ${SHOP_LOCALE:-en-PH}

@@ -145,7 +145,7 @@ export function toErrorResponse(error: unknown): NextResponse<ApiErrorEnvelope> 
   }
 
   // Never leak raw SQL errors or internal stack traces to clients.
-  console.error("[Love.cee API Error]", error);
+  console.error("[Love Cee API Error]", error);
   return NextResponse.json(
     {
       ok: false,

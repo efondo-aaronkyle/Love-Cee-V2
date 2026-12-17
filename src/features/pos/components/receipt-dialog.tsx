@@ -92,10 +92,10 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
         >
           <div className="space-y-0.5 text-center">
             <p className="font-heading text-lg font-bold tracking-tight text-[#9d1a1f]">
-              Love.cee
+              Love Cee
             </p>
             <p className="text-[11px] text-[#63524a]">
-              Artisanal Cookies &amp; Cheesecakes
+              Cookie Shop &amp; Desserts
             </p>
             <p className="pt-1 text-[11px] font-semibold">
               {receipt.receiptNumber}
@@ -181,7 +181,7 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
           ) : null}
 
           <div className="mt-4 border-t border-dashed border-[#d6cbb8] pt-3 text-center text-[11px] text-[#63524a]">
-            <p>Thank you for supporting Love.cee!</p>
+            <p>Thank you for supporting Love Cee!</p>
             <p>Baked fresh daily.</p>
           </div>
         </div>

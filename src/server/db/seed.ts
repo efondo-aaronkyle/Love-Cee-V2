@@ -113,7 +113,7 @@ const ROLE_DEFINITIONS: readonly {
   {
     name: SYSTEM_ROLES.SUPERADMIN,
     displayName: "Super Admin",
-    description: "Unrestricted ownership across all Love.cee modules and roles",
+    description: "Unrestricted ownership across all Love Cee modules and roles",
     permissions: ALL_PERMISSIONS,
   },
   {
@@ -173,14 +173,14 @@ const SEED_USERS: readonly {
   {
     username: "superadmin",
     email: "superadmin@lovecee.local",
-    fullName: "Love.cee Owner",
+    fullName: "Love Cee Owner",
     password: process.env.SEED_SUPERADMIN_PASSWORD ?? "SuperAdmin123!",
     roleName: SYSTEM_ROLES.SUPERADMIN,
   },
   {
     username: "admin",
     email: "admin@lovecee.local",
-    fullName: "Love.cee Store Manager",
+    fullName: "Love Cee Store Manager",
     password: process.env.SEED_ADMIN_PASSWORD ?? "Admin123!",
     roleName: SYSTEM_ROLES.ADMIN,
   },
@@ -300,7 +300,7 @@ async function main() {
   const db = drizzle(connection, { schema, mode: "default" });
 
   try {
-    console.log("Seeding Love.cee V2 database...");
+    console.log("Seeding Love Cee V2 database...");
 
     // 1. Seed permissions (idempotent upsert)
     for (const key of ALL_PERMISSIONS) {
@@ -445,7 +445,7 @@ async function main() {
       }
     }
 
-    // 5. Seed Love.cee signature menu items + initial inventory movements (only on first insert)
+    // 5. Seed Love Cee signature menu items + initial inventory movements (only on first insert)
     let insertedProducts = 0;
 
     for (const prod of SEED_PRODUCTS) {
@@ -485,7 +485,7 @@ async function main() {
         quantityDelta: prod.stockQuantity,
         stockBefore: 0,
         stockAfter: prod.stockQuantity,
-        note: "Initial Love.cee V2 catalog seed",
+        note: "Initial Love Cee V2 catalog seed",
       });
 
       insertedProducts += 1;
