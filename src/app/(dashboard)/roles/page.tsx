@@ -1,21 +1,32 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ModuleGuard } from "@/components/shared/module-guard";
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import { RolesView } from "@/features/roles/components/roles-view";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getCurrentActor } from "@/server/auth/session";
 
 export const metadata: Metadata = {
   title: "Roles & Permissions",
 };
 
+async function RolesContent() {
+  const actor = await getCurrentActor();
+  if (!actor) {
+    redirect("/login");
+  }
+
+  return (
+    <RolesView
+      currentRoleName={actor.role.name}
+      permissions={actor.permissions}
+    />
+  );
+}
+
 export default function RolesPage() {
   return (
     <ModuleGuard permission={PERMISSIONS.ROLES_VIEW}>
-      <ModulePlaceholder
-        title="Roles & Permissions"
-        description="Configure role permission matrices across Love.cee modules."
-        phaseLabel="Phase 6"
-        scopeNote="Role CRUD and live permission matrix administration will be implemented in Phase 6."
-      />
+      <RolesContent />
     </ModuleGuard>
   );
 }
