@@ -38,6 +38,12 @@ export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 export const ALL_PERMISSIONS: readonly PermissionKey[] =
   Object.values(PERMISSIONS);
 
+const PERMISSION_SET: ReadonlySet<string> = new Set(ALL_PERMISSIONS);
+
+export function isPermissionKey(value: string): value is PermissionKey {
+  return PERMISSION_SET.has(value);
+}
+
 export const SYSTEM_ROLES = {
   SUPERADMIN: "superadmin",
   ADMIN: "admin",

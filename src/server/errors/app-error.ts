@@ -72,6 +72,12 @@ export class InsufficientStockError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(message = "Too many attempts. Please try again later.") {
+    super(message, "TOO_MANY_REQUESTS", 429);
+  }
+}
+
 export function okResponse<T>(
   data: T,
   status = 200,
@@ -80,6 +86,22 @@ export function okResponse<T>(
 }
 
 export function toErrorResponse(error: unknown): NextResponse<ApiErrorEnvelope> {
+  // Never swallow Next.js internal prerender/control-flow signals.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string"
+  ) {
+    const digest = (error as { digest: string }).digest;
+    if (
+      digest === "HANGING_PROMISE_REJECTION" ||
+      digest.startsWith("NEXT_")
+    ) {
+      throw error;
+    }
+  }
+
   if (error instanceof AppError) {
     return NextResponse.json(
       {
