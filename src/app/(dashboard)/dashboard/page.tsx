@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ModuleGuard } from "@/components/shared/module-guard";
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import { DashboardView } from "@/features/dashboard/components/dashboard-view";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getCurrentActor } from "@/server/auth/session";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
+async function DashboardContent() {
+  const actor = await getCurrentActor();
+  if (!actor) {
+    redirect("/login");
+  }
+  return <DashboardView permissions={actor.permissions} />;
+}
+
 export default function DashboardPage() {
   return (
     <ModuleGuard permission={PERMISSIONS.DASHBOARD_VIEW}>
-      <ModulePlaceholder
-        title="Sales Dashboard"
-        description="Timezone-accurate revenue KPIs, top-selling bakery items, and order history."
-        phaseLabel="Phase 5"
-        scopeNote="Sales metrics, trend charts, and paginated order history with date filters will be implemented in Phase 5."
-      />
+      <DashboardContent />
     </ModuleGuard>
   );
 }
