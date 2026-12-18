@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, logoutCurrentUser } from "./helpers/auth";
+import { loginAsSuperadmin, logoutCurrentUser } from "./helpers/auth";
 
 test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
   test("creates a low-stock product, updates header alert badge, restocks, and archives cleanly", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
     await page.goto("/inventory");
 
     const uniqueSuffix = String(Date.now()).slice(-5);
@@ -55,7 +55,7 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
   test("renders Sales, Product Performance, and Inventory Valuation reports cleanly", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
     await page.goto("/reports");
 
     await expect(

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, logoutCurrentUser } from "./helpers/auth";
+import { loginAsSuperadmin, logoutCurrentUser } from "./helpers/auth";
 
 test.describe("POS Checkout -> Inventory -> Order History -> Void -> Audit Logs", () => {
   test("completes counter checkout, deducts stock, renders receipt, voids order to restore stock, and logs audit events", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
 
     // 1. Add 2x Classic Cookie + 1x Red Velvet Cookie on POS counter grid
     await page.goto("/pos");
@@ -93,7 +93,7 @@ test.describe("POS Checkout -> Inventory -> Order History -> Void -> Audit Logs"
   test("prevents adding more units than available stock on POS counter", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
     await page.goto("/pos");
 
     // Biscoff Cheesecake is seeded with 4 units in stock

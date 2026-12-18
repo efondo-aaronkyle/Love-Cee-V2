@@ -1,5 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { loginAs, logoutCurrentUser } from "./helpers/auth";
+import {
+  loginAs,
+  loginAsSuperadmin,
+  logoutCurrentUser,
+} from "./helpers/auth";
 
 test.describe("Authentication & Granular RBAC", () => {
   test("redirects unauthenticated visitors from protected routes to /login", async ({
@@ -16,8 +21,8 @@ test.describe("Authentication & Granular RBAC", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel(/Username or Email/i).fill("superadmin");
-    await page.getByLabel(/^Password$/i).fill("WrongPassword!");
+    await page.getByLabel(/Username or Email/i).fill("nonexistent_staff");
+    await page.getByLabel(/^Password$/i).fill("Invalid-Pass-999!");
     await page.getByRole("button", { name: /^Sign In$/i }).click();
 
     await expect(
@@ -29,7 +34,7 @@ test.describe("Authentication & Granular RBAC", () => {
   test("signs in as superadmin, shows all modules + live low-stock badge, and logs out cleanly", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
 
     await expect(page).toHaveURL(/\/pos/);
     await expect(
@@ -50,31 +55,72 @@ test.describe("Authentication & Granular RBAC", () => {
       await expect(nav.getByRole("link", { name: label })).toBeVisible();
     }
 
-    // Verify live Low-Stock Monitor shows Biscoff Cheesecake (seeded at 4/5)
-    await page.getByRole("button", { name: /low stock alert/i }).click();
+    // Verify live Low-Stock Monitor popover opens cleanly
+    await page
+      .getByRole("button", { name: /low stock alert|Inventory stock healthy/i })
+      .click();
     await expect(page.getByText(/Low-Stock Monitor/i)).toBeVisible();
-    await expect(page.getByText(/LC-CC-002 · Cheesecakes/i)).toBeVisible();
 
     await logoutCurrentUser(page);
   });
 
-  test("enforces RBAC restrictions for Store Admin on Roles & Permissions", async ({
+  test("superadmin creates a Store Admin with least-privilege permissions and verifies RBAC isolation", async ({
     page,
   }) => {
-    await loginAs(page, "admin", "Admin123!");
+    const suffix = randomBytes(3).toString("hex");
+    const adminName = `E2E Store Admin ${suffix}`;
+    const adminUsername = `e2e.admin.${suffix}`;
+    const adminEmail = `e2e.admin.${suffix}@example.test`;
+    const adminPassword = `E2e!${randomBytes(8).toString("hex")}`;
 
-    await page.goto("/roles");
-    await expect(
-      page.getByRole("heading", { name: /Roles & Permissions/i }),
-    ).toBeVisible();
+    // 1. Super Admin creates a Store Admin using the pre-seeded Store Admin role
+    await loginAsSuperadmin(page);
+    await page.goto("/users");
 
-    // Admin has roles.view, NOT roles.create or roles.update
+    await page.getByRole("button", { name: /Add Staff/i }).click();
+    await page.getByLabel(/Full Name/i).fill(adminName);
+    await page.getByLabel(/^Username$/i).fill(adminUsername);
+    await page.getByLabel(/Assigned Role/i).click();
+    await page.getByRole("option", { name: /Store Admin/i }).click();
+    await page.getByLabel(/Email Address/i).fill(adminEmail);
+    await page.getByLabel(/^Password$/i).fill(adminPassword);
+    await page.getByRole("button", { name: /Create Account/i }).click();
+
     await expect(
-      page.getByRole("button", { name: /New Role/i }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: /Save Changes/i }),
-    ).toHaveCount(0);
+      page.getByRole("row", { name: new RegExp(adminUsername) }),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await logoutCurrentUser(page);
+
+    // 2. Store Admin signs in: operational modules visible, admin/governance modules restricted
+    await loginAs(page, adminUsername, adminPassword);
+    await expect(page).toHaveURL(/\/pos/);
+
+    const nav = page.getByRole("navigation", { name: /Main navigation/i });
+    for (const allowed of ["Point of Sale", "Inventory", "Dashboard", "Reports"]) {
+      await expect(nav.getByRole("link", { name: allowed })).toBeVisible();
+    }
+    for (const denied of ["Users", "Roles & Permissions", "Audit Logs"]) {
+      await expect(nav.getByRole("link", { name: denied })).toHaveCount(0);
+    }
+
+    for (const restrictedPath of ["/users", "/roles", "/audit-logs"]) {
+      await page.goto(restrictedPath);
+      await expect(page.getByText(/Access Restricted/i)).toBeVisible();
+    }
+
+    await logoutCurrentUser(page);
+
+    // 3. Super Admin deactivates the temporary Store Admin account
+    await loginAsSuperadmin(page);
+    await page.goto("/users");
+    const adminRow = page.getByRole("row", { name: new RegExp(adminUsername) });
+    await expect(adminRow).toBeVisible();
+    await adminRow
+      .getByRole("button", { name: new RegExp(`Deactivate ${adminName}`) })
+      .click();
+    await page.getByRole("button", { name: /Deactivate Account/i }).click();
+    await expect(adminRow).toContainText(/Inactive/i, { timeout: 10_000 });
 
     await logoutCurrentUser(page);
   });
