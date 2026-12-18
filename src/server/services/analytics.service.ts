@@ -12,7 +12,7 @@ import type {
   SalesReportResponse,
   TopProductMetric,
 } from "@/features/orders/types";
-import type { PaymentMethodOption } from "@/features/pos/schemas";
+import type { RecordedPaymentMethod } from "@/features/pos/schemas";
 import {
   formatUtcToShopBusinessDate,
   resolveBusinessDateBounds,
@@ -29,7 +29,7 @@ interface DateRangeInput {
 interface RawOrderData {
   id: number;
   status: "completed" | "voided";
-  paymentMethod: PaymentMethodOption;
+  paymentMethod: RecordedPaymentMethod;
   discountCents: number;
   totalCents: number;
   createdAt: Date;
@@ -108,10 +108,9 @@ function aggregateSalesMetrics(
   let totalUnitsSold = 0;
 
   const dailyMap = new Map<string, DailySalesPoint>();
-  const paymentMap = new Map<PaymentMethodOption, PaymentBreakdownItem>([
+  const paymentMap = new Map<RecordedPaymentMethod, PaymentBreakdownItem>([
     ["cash", { method: "cash", orderCount: 0, revenueCents: 0 }],
     ["gcash", { method: "gcash", orderCount: 0, revenueCents: 0 }],
-    ["card", { method: "card", orderCount: 0, revenueCents: 0 }],
   ]);
   const orderDateById = new Map<number, string>();
 
@@ -138,11 +137,14 @@ function aggregateSalesMetrics(
     existingDay.orderCount += 1;
     dailyMap.set(businessDate, existingDay);
 
-    const paymentEntry = paymentMap.get(row.paymentMethod);
-    if (paymentEntry) {
-      paymentEntry.orderCount += 1;
-      paymentEntry.revenueCents += row.totalCents;
-    }
+    const paymentEntry = paymentMap.get(row.paymentMethod) ?? {
+      method: row.paymentMethod,
+      orderCount: 0,
+      revenueCents: 0,
+    };
+    paymentEntry.orderCount += 1;
+    paymentEntry.revenueCents += row.totalCents;
+    paymentMap.set(row.paymentMethod, paymentEntry);
   }
 
   const productMap = new Map<

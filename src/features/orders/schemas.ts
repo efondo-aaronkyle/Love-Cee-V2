@@ -9,7 +9,7 @@ export const orderListQuerySchema = dateRangeQuerySchema.extend({
     .optional()
     .default("all"),
   page: z.coerce.number().int().min(1).optional().default(1),
-  pageSize: z.coerce.number().int().min(5).max(50).optional().default(10),
+  pageSize: z.coerce.number().int().min(5).max(50).optional().default(15),
 });
 
 export type OrderListQuery = z.infer<typeof orderListQuerySchema>;

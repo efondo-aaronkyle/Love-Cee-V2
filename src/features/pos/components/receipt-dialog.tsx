@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Printer } from "lucide-react";
+import { CheckCircle2, Printer, ShoppingBag } from "lucide-react";
 import type { ReceiptOrder } from "@/features/pos/types";
 import { formatShopDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -84,19 +86,20 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
         </DialogHeader>
 
         {/* Printable Thermal Receipt Sheet */}
-        <div
-          className={cn(
-            "mx-auto w-full rounded-lg border border-dashed border-border bg-white p-5 font-mono text-xs text-[#261815] tabular-nums",
-            paperWidth === "80mm" ? "receipt-print-80mm" : "receipt-print-58mm max-w-[260px]",
-          )}
-        >
+        <DialogBody className="py-0.5 print:mx-0 print:max-h-none print:overflow-visible print:px-0">
+          <div
+            className={cn(
+              "mx-auto w-full rounded-lg border border-dashed border-border bg-white p-5 font-mono text-xs text-[#261815] tabular-nums",
+              paperWidth === "80mm"
+                ? "receipt-print-80mm"
+                : "receipt-print-58mm max-w-[260px]",
+            )}
+          >
           <div className="space-y-0.5 text-center">
             <p className="font-heading text-lg font-bold tracking-tight text-[#9d1a1f]">
-              Love.cee
+              Love Cee
             </p>
-            <p className="text-[11px] text-[#63524a]">
-              Artisanal Cookies &amp; Cheesecakes
-            </p>
+            <p className="text-[11px] text-[#63524a]">Cookie Shop</p>
             <p className="pt-1 text-[11px] font-semibold">
               {receipt.receiptNumber}
             </p>
@@ -118,7 +121,12 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             </div>
             {receipt.customerName ? (
               <div className="flex justify-between">
-                <span className="text-[#63524a]">Customer:</span>
+                <span className="text-[#63524a]">
+                  {receipt.customerName === "Walk-in" ||
+                  receipt.customerName === "Online"
+                    ? "Order Type:"
+                    : "Customer:"}
+                </span>
                 <span>{receipt.customerName}</span>
               </div>
             ) : null}
@@ -147,15 +155,17 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
           <div className="my-3 border-t border-dashed border-[#d6cbb8]" />
 
           <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-[#63524a]">Subtotal</span>
-              <span>{formatMoney(receipt.subtotalCents)}</span>
-            </div>
             {receipt.discountCents > 0 ? (
-              <div className="flex justify-between">
-                <span className="text-[#63524a]">Discount</span>
-                <span>−{formatMoney(receipt.discountCents)}</span>
-              </div>
+              <>
+                <div className="flex justify-between">
+                  <span className="text-[#63524a]">Subtotal</span>
+                  <span>{formatMoney(receipt.subtotalCents)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#63524a]">Discount</span>
+                  <span>−{formatMoney(receipt.discountCents)}</span>
+                </div>
+              </>
             ) : null}
             <div className="flex justify-between pt-1 text-sm font-bold text-[#261815]">
               <span>TOTAL</span>
@@ -181,28 +191,30 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
           ) : null}
 
           <div className="mt-4 border-t border-dashed border-[#d6cbb8] pt-3 text-center text-[11px] text-[#63524a]">
-            <p>Thank you for supporting Love.cee!</p>
+            <p>Thank you for supporting Love Cee!</p>
             <p>Baked fresh daily.</p>
           </div>
-        </div>
+          </div>
+        </DialogBody>
 
         <DialogFooter className="no-print">
           <Button
             type="button"
             variant="outline"
             onClick={() => window.print()}
-            className="h-10 gap-2"
+            className="h-11 w-full gap-2 px-5 sm:flex-1"
           >
             <Printer className="size-4" aria-hidden="true" />
             Print Receipt
           </Button>
-          <Button
+          <InteractiveHoverButton
             type="button"
             onClick={onClose}
-            className="h-10 bg-primary text-primary-foreground hover:bg-primary-hover"
+            icon={<ShoppingBag className="size-4" />}
+            className="h-11 w-full px-5 sm:flex-1"
           >
             New Order
-          </Button>
+          </InteractiveHoverButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

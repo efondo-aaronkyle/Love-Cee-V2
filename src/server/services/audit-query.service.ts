@@ -10,6 +10,7 @@ import {
   getTodayBusinessDate,
   resolveBusinessDateBounds,
 } from "@/lib/date-range";
+import { sanitizeAuditMetadata } from "@/lib/audit-sanitize";
 import { getServerEnv } from "@/lib/env";
 import { getDb } from "@/server/db";
 import { auditLogs, users } from "@/server/db/schema";
@@ -103,6 +104,9 @@ export async function listAuditLogs(
 
   const items: AuditLogItem[] = rows.map((row) => ({
     ...row,
+    // Never expose raw internal/client IP addresses or unsanitized metadata to browser clients.
+    ipAddress: null,
+    metadata: sanitizeAuditMetadata(row.metadata),
     createdAt: row.createdAt.toISOString(),
   }));
 

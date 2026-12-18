@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, PackagePlus, Save } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -17,8 +17,10 @@ import type { CategoryOption, ProductItem } from "@/features/inventory/types";
 import { ApiClientError } from "@/lib/api-client";
 import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -35,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SkuFormatHint } from "./sku-format-hint";
 import { Textarea } from "@/components/ui/textarea";
 
 interface ProductFormDialogProps {
@@ -156,9 +159,16 @@ export function ProductFormDialog({
     }
   }
 
-  const selectedCategoryLabel =
-    categories.find((c) => String(c.id) === selectedCategoryId)?.name ??
-    "Select category";
+  const selectedCategory = categories.find(
+    (c) => String(c.id) === selectedCategoryId,
+  );
+  const selectedCategoryLabel = selectedCategory?.name ?? "Select category";
+  const skuPlaceholder =
+    selectedCategory?.slug === "cheesecakes"
+      ? "LC-CC-004"
+      : selectedCategory?.slug === "puddings"
+        ? "LC-PD-003"
+        : "LC-CK-006";
 
   return (
     <Dialog
@@ -178,11 +188,12 @@ export function ProductFormDialog({
           <DialogDescription>
             {isEditing
               ? "Update catalog details, pricing, and restock threshold. Use Adjust Stock for quantity changes."
-              : "Add a bakery item with its SKU, counter price, initial stock, and low-stock threshold."}
+              : "Add a menu item with its SKU, counter price, initial stock, and low-stock threshold."}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+          <DialogBody className="space-y-4 py-0.5">
           {formError ? (
             <div
               role="alert"
@@ -192,51 +203,54 @@ export function ProductFormDialog({
             </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="product-sku">SKU</Label>
-              <Input
-                id="product-sku"
-                placeholder="LC-CK-006"
-                className="h-10 bg-background font-mono uppercase"
-                aria-invalid={Boolean(errors.sku)}
-                {...register("sku")}
-              />
-              {errors.sku ? (
-                <p className="text-xs text-destructive">{errors.sku.message}</p>
-              ) : null}
-            </div>
+          <div className="space-y-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="product-sku">SKU</Label>
+                <Input
+                  id="product-sku"
+                  placeholder={skuPlaceholder}
+                  className="h-10 bg-background font-mono uppercase"
+                  aria-invalid={Boolean(errors.sku)}
+                  {...register("sku")}
+                />
+                {errors.sku ? (
+                  <p className="text-xs text-destructive">{errors.sku.message}</p>
+                ) : null}
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="product-category">Category</Label>
-              <Select
-                value={selectedCategoryId}
-                onValueChange={(value) => {
-                  if (value) {
-                    setValue("categoryId", value, { shouldValidate: true });
-                  }
-                }}
-              >
-                <SelectTrigger
-                  id="product-category"
-                  className="h-10 w-full bg-background"
+              <div className="space-y-1.5">
+                <Label htmlFor="product-category">Category</Label>
+                <Select
+                  value={selectedCategoryId}
+                  onValueChange={(value) => {
+                    if (value) {
+                      setValue("categoryId", value, { shouldValidate: true });
+                    }
+                  }}
                 >
-                  <SelectValue>{selectedCategoryLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={String(cat.id)}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.categoryId ? (
-                <p className="text-xs text-destructive">
-                  {errors.categoryId.message}
-                </p>
-              ) : null}
+                  <SelectTrigger
+                    id="product-category"
+                    className="h-10 w-full bg-background"
+                  >
+                    <SelectValue>{selectedCategoryLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={String(cat.id)}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.categoryId ? (
+                  <p className="text-xs text-destructive">
+                    {errors.categoryId.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
+            <SkuFormatHint className="text-[11px]" />
           </div>
 
           <div className="space-y-1.5">
@@ -347,6 +361,7 @@ export function ProductFormDialog({
               />
             </div>
           ) : null}
+          </DialogBody>
 
           <DialogFooter>
             <Button
@@ -354,25 +369,30 @@ export function ProductFormDialog({
               variant="outline"
               disabled={isPending}
               onClick={() => onOpenChange(false)}
+              className="h-11 w-full px-5 sm:flex-1"
             >
               Cancel
             </Button>
-            <Button
+            <InteractiveHoverButton
               type="submit"
               disabled={isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover"
+              icon={
+                isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : isEditing ? (
+                  <Save className="size-4" />
+                ) : (
+                  <PackagePlus className="size-4" />
+                )
+              }
+              className="h-11 w-full px-5 sm:flex-1"
             >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  Saving…
-                </>
-              ) : isEditing ? (
-                "Save Changes"
-              ) : (
-                "Create Product"
-              )}
-            </Button>
+              {isPending
+                ? "Saving…"
+                : isEditing
+                  ? "Save Changes"
+                  : "Create Product"}
+            </InteractiveHoverButton>
           </DialogFooter>
         </form>
       </DialogContent>

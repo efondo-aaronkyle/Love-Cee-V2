@@ -1,19 +1,9 @@
+import "@fontsource-variable/inter";
+import "@fontsource-variable/sora";
 import type { Metadata } from "next";
-import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import { AppProviders } from "@/components/providers";
 import "./globals.css";
-
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
@@ -23,18 +13,23 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Love.cee POS & Inventory",
-    template: "%s | Love.cee",
+    default: "Love Cee POS & Inventory",
+    template: "%s | Love Cee",
   },
   description:
-    "Artisanal bakery Point-of-Sale and Inventory Management System for Love.cee.",
+    "Cookie shop Point-of-Sale and Inventory Management System for Love Cee.",
+  icons: {
+    icon: [{ url: "/images/lovecee-logo.png", type: "image/png" }],
+    shortcut: "/images/lovecee-logo.png",
+    apple: "/images/lovecee-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <AppProviders>{children}</AppProviders>

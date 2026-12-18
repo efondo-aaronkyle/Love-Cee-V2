@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { IconStack } from "@/components/reui/icon-stack";
 import { computeCartSummary } from "@/features/pos/schemas";
 import { useCartStore } from "@/features/pos/store/cart-store";
 import { formatMoney, multiplyMinorUnits } from "@/lib/money";
@@ -63,16 +64,18 @@ export function CartPanel({ onOpenCheckout }: CartPanelProps) {
       {/* Cart Items */}
       <div className="flex-1 overflow-y-auto px-4 py-3">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <div className="flex size-11 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-              <ShoppingBag className="size-5" aria-hidden="true" />
+          <div className="flex flex-col items-center justify-center gap-2.5 py-10 text-center">
+            <IconStack aria-hidden="true" className="h-20 w-18">
+              <ShoppingBag className="size-4" />
+            </IconStack>
+            <div className="space-y-1">
+              <p className="font-heading text-sm font-medium text-foreground">
+                Order is empty
+              </p>
+              <p className="max-w-52 text-xs text-muted-foreground">
+                Tap any menu item from the counter grid to start an order.
+              </p>
             </div>
-            <p className="font-heading text-sm font-medium text-foreground">
-              Order is empty
-            </p>
-            <p className="max-w-52 text-xs text-muted-foreground">
-              Tap any bakery item from the counter grid to start an order.
-            </p>
           </div>
         ) : (
           <ul className="space-y-3">
@@ -145,21 +148,23 @@ export function CartPanel({ onOpenCheckout }: CartPanelProps) {
       {/* Totals & Primary CTA */}
       <div className="border-t border-border bg-card p-4">
         <div className="space-y-1.5 text-sm">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span>Subtotal</span>
-            <span className="font-mono tabular-nums">
-              {formatMoney(summary.subtotalCents)}
-            </span>
-          </div>
           {summary.discountCents > 0 ? (
-            <div className="flex items-center justify-between text-status-healthy">
-              <span>Discount</span>
-              <span className="font-mono tabular-nums">
-                −{formatMoney(summary.discountCents)}
-              </span>
-            </div>
+            <>
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>Subtotal</span>
+                <span className="font-mono tabular-nums">
+                  {formatMoney(summary.subtotalCents)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-status-healthy">
+                <span>Discount</span>
+                <span className="font-mono tabular-nums">
+                  −{formatMoney(summary.discountCents)}
+                </span>
+              </div>
+              <Separator className="my-2" />
+            </>
           ) : null}
-          <Separator className="my-2" />
           <div className="flex items-baseline justify-between">
             <span className="font-heading text-base font-semibold text-foreground">
               Total

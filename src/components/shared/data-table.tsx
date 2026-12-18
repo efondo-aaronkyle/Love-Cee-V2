@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "./empty-state";
 import { ErrorState } from "./error-state";
+import { cn } from "@/lib/utils";
 
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
@@ -41,10 +42,36 @@ export const dataTableFeatures = tableFeatures({
 });
 
 export type DataTableFeatures = typeof dataTableFeatures;
+export type DataTableAlign = "left" | "center" | "right";
+export interface DataTableColumnMeta {
+  align?: DataTableAlign;
+}
 export type DataTableColumnDef<TData extends RowData> = ColumnDef<
   DataTableFeatures,
   TData
->;
+> & {
+  meta?: DataTableColumnMeta;
+};
+
+function getAlignClass(meta: unknown): string {
+  if (
+    meta &&
+    typeof meta === "object" &&
+    "align" in meta &&
+    meta.align === "center"
+  ) {
+    return "text-center";
+  }
+  if (
+    meta &&
+    typeof meta === "object" &&
+    "align" in meta &&
+    meta.align === "right"
+  ) {
+    return "text-right";
+  }
+  return "text-left";
+}
 
 interface DataTableProps<TData extends RowData> {
   columns: DataTableColumnDef<TData>[];
@@ -55,9 +82,19 @@ interface DataTableProps<TData extends RowData> {
   pageSize?: number;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIcon?: ReactNode;
   emptyAction?: ReactNode;
   skeletonRows?: number;
 }
+
+const SKELETON_COL_WIDTHS = [
+  "max-w-44",
+  "max-w-28",
+  "max-w-24",
+  "max-w-20",
+  "max-w-32",
+  "max-w-16",
+] as const;
 
 export function DataTable<TData extends RowData>({
   columns,
@@ -65,9 +102,10 @@ export function DataTable<TData extends RowData>({
   isLoading = false,
   errorMessage = null,
   onRetry,
-  pageSize = 10,
+  pageSize = 15,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your filters or create a new record.",
+  emptyIcon,
   emptyAction,
   skeletonRows = 6,
 }: DataTableProps<TData>) {
@@ -98,7 +136,10 @@ export function DataTable<TData extends RowData>({
   const pageIndex = table.state.pagination.pageIndex;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div
+      aria-busy={isLoading || undefined}
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -114,7 +155,10 @@ export function DataTable<TData extends RowData>({
                   return (
                     <TableHead
                       key={header.id}
-                      className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                      className={cn(
+                        "h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+                        getAlignClass(header.column.columnDef.meta),
+                      )}
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
@@ -145,11 +189,26 @@ export function DataTable<TData extends RowData>({
             {isLoading ? (
               Array.from({ length: skeletonRows }).map((_, rowIdx) => (
                 <TableRow key={`skeleton-${rowIdx}`}>
-                  {columns.map((_col, colIdx) => (
-                    <TableCell key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3.5">
-                      <Skeleton className="h-4 w-full max-w-36" />
-                    </TableCell>
-                  ))}
+                  {columns.map((col, colIdx) => {
+                    const alignClass = getAlignClass(col.meta);
+                    return (
+                      <TableCell
+                        key={`skeleton-${rowIdx}-${colIdx}`}
+                        className={cn("px-4 py-3.5", alignClass)}
+                      >
+                        <Skeleton
+                          className={cn(
+                            "h-4 w-full",
+                            SKELETON_COL_WIDTHS[
+                              colIdx % SKELETON_COL_WIDTHS.length
+                            ],
+                            alignClass === "text-center" && "mx-auto",
+                            alignClass === "text-right" && "ml-auto",
+                          )}
+                        />
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             ) : rows.length === 0 ? (
@@ -158,6 +217,7 @@ export function DataTable<TData extends RowData>({
                   <EmptyState
                     title={emptyTitle}
                     description={emptyDescription}
+                    icon={emptyIcon}
                     action={emptyAction}
                   />
                 </TableCell>
@@ -169,7 +229,13 @@ export function DataTable<TData extends RowData>({
                   className="border-b border-border/70 transition-colors hover:bg-secondary/35"
                 >
                   {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id} className="px-4 py-3 text-sm">
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        "px-4 py-3 text-sm",
+                        getAlignClass(cell.column.columnDef.meta),
+                      )}
+                    >
                       <table.FlexRender cell={cell} />
                     </TableCell>
                   ))}

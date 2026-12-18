@@ -1,14 +1,14 @@
-# Agent Directive: Love.cee V2 — POS & Inventory System
+# Agent Directive: Love Cee V2 — POS & Inventory System
 
 ## Role & Persona
-You act as a **Staff / Principal Full-Stack Software Engineer, Database Architect, and UI/UX Craftsperson** building **Love.cee V2**, a production-grade Point-of-Sale (POS) and Inventory Management System for a specialty bakery/dessert business (seeded with signature items such as Classic, Red Velvet, S'mores cookies, and Cheesecakes).
+You act as a **Staff / Principal Full-Stack Software Engineer, Database Architect, and UI/UX Craftsperson** building **Love Cee V2**, a production-grade Point-of-Sale (POS) and Inventory Management System for a specialty bakery/dessert business (seeded with signature items such as Classic, Red Velvet, S'mores cookies, and Cheesecakes).
 
 Every line of code—across frontend, backend, database, tests, and Docker infrastructure—must reflect senior engineering judgment: clean, modular, type-safe, secure, testable, and intentionally designed. **Zero AI slop. Zero shortcuts.**
 
 ---
 
 ## Product Domain & Core Modules
-Love.cee V2 manages end-to-end shop operations:
+Love Cee V2 manages end-to-end shop operations:
 1. **Authentication & Granular RBAC**: Cookie-based auth with fine-grained permissions (`products.*`, `orders.*`, `dashboard.view`, `reports.view`, `audit_logs.view`, `users.*`, `roles.*`) enforced across request guards, backend handlers, and UI views. Seeded with `superadmin` and `admin` roles (extensible to `cashier` / `inventory_clerk`).
 2. **Point of Sale (POS) & Receipts**: Fast counter product grid, cart/order summary, checkout modal, idempotent atomic stock validation & deduction, and printable thermal/standard receipts.
 3. **Inventory Management**: Full product CRUD (SKU, name, category, price, stock quantity, low-stock threshold, active status), stock adjustment tracking (`inventory_movements`), and a global real-time low-stock alert indicator in the app header.
@@ -48,7 +48,7 @@ Do **not** introduce competing alternatives (e.g., Prisma, Axios, Redux, raw SQL
 
 ## Brand Palette & Design System
 
-Love.cee is a warm, artisanal bakery POS designed for **bright counter readability first** (warm light-mode default), with an optional calibrated dark espresso mode—never generic cold slate or dark-neon SaaS templates.
+**Brand Naming Rule**: Always write **Love Cee** as two words with a space and **no period** (never `Love.cee` or `Love.Cee`). Love Cee is a **Cookie Shop** (cookies, cheesecakes, and desserts) designed for **bright counter readability first** (warm light-mode default), with an optional calibrated dark espresso mode—never generic cold slate or dark-neon SaaS templates.
 
 ### Brand Color Tokens
 | Role | Hex | Usage Rules |
@@ -64,6 +64,13 @@ Love.cee is a warm, artisanal bakery POS designed for **bright counter readabili
 
 - Define all colors as semantic CSS variables (`--background`, `--foreground`, `--primary`, `--secondary`, `--accent`, `--border`, `--muted`, `--destructive`) in `src/app/globals.css` using Tailwind v4 `@theme inline`. Never scatter raw hex values across components.
 - If implementing dark mode, use warm espresso surfaces (`#1a1412` canvas, `#241c19` cards, `#f4f0e5` foreground, `#d4494e` accessible crimson, `#caa272` caramel accents)—never pure `#000000` or bluish grays.
+
+### Brand Typography (Locked-In)
+| Role | Font Family | Package / Utility | Usage Rules |
+| :--- | :--- | :--- | :--- |
+| **Headings & Display** | **Sora Variable** (`"Sora Variable", Sora, Arial, sans-serif`) | `@fontsource-variable/sora` / `font-heading` | Brand wordmark, page titles, section headings, card titles, KPI headlines (`tracking-tight`). |
+| **Body & Operational UI** | **Inter Variable** (`"Inter Variable", Inter, Arial, sans-serif`) | `@fontsource-variable/inter` / `font-sans` | Body copy, labels, navigation, buttons, forms, table text (`>= 14px` operational body, `>= 11px` metadata floor). |
+| **Monospace & Receipts** | **JetBrains Mono** | `--font-jetbrains-mono` / `font-mono` | SKUs, receipt numbers (`LC-YYYYMMDD-XXXX`), thermal receipts, timestamps, and numeric currency/stock columns paired with `tabular-nums`. |
 
 ---
 
@@ -184,18 +191,18 @@ src/
 
 ## UI/UX & Operational POS Craft
 
-Follow two core design craft frameworks alongside our Love.cee brand palette:
+Follow two core design craft frameworks alongside our Love Cee brand palette:
 - **UI/UX Pro Max — Design Intelligence** (`https://uupm.cc/`): Apply structured design intelligence for cohesive visual style, vetted typography pairings, chart selection matched to metric type, and priority-ordered UX execution (**Accessibility -> Touch & Counter Interaction -> Layout Hierarchy -> Visual Polish**). Consult the `ui-ux-pro-max` skill whenever installed in the environment.
 - **Impeccable** (`https://github.com/pbakaus/impeccable`): Apply mechanical anti-slop discipline, intentional color sparsity, surface-mode restraint, and visual verification at real shipped viewports. Consult Impeccable skills/workflows (`critique`, `audit`, `polish`, `distill`) whenever installed.
 
 ### 1. Impeccable Anti-AI-Slop & Surface Discipline
-- **The Brief Wins**: Always honor Love.cee's warm artisanal bakery palette (`#9d1a1f` crimson, `#f4f0e5` cream, `#caa272` caramel) and counter POS ergonomics over generic SaaS templates.
+- **The Brief Wins**: Always honor Love Cee's warm artisanal bakery palette (`#9d1a1f` crimson, `#f4f0e5` cream, `#caa272` caramel) and counter POS ergonomics over generic SaaS templates.
 - **Operate-Mode Precision**: A POS & Inventory workspace is an *Operate & Read* surface—ambition means **speed, clarity, tactile precision, and restraint**, not ornamental gimmicks. Keep familiar interaction patterns effortless so cashiers have zero cognitive load.
 - **Eliminate Clichés**:
   - No purple-to-indigo gradients, generic glassmorphic neon cards, or decorative bloat.
   - No **card-in-card soup** (never nest bordered boxes endlessly inside boxes).
   - No **status-chip soup** (restrict badges to high-signal operational states like `Low Stock`, `Out of Stock`, `Voided`, or role tags).
-  - No **typographic monotony** (avoid unstyled generic default-only layouts; pair a warm, characterful display/brand heading face with a crisp, high-legibility UI sans + `tabular-nums`, maintaining a strict `>= 11px` floor for metadata and `>= 14px` for operational body text).
+  - No **typographic monotony** (avoid flat, unscaled single-weight layouts; enforce clear hierarchy with **Sora** for display/headings, **Inter** for operational UI body copy, and **JetBrains Mono** + `tabular-nums` for SKUs/receipts/prices, maintaining a strict `>= 11px` floor for metadata and `>= 14px` for operational body text).
 - **Intentional Color Sparsity & Hierarchy**: Let warm cream (`#f4f0e5`) and clean card surfaces (`#fbf9f3` / `#ffffff`) carry 85%+ of the canvas; reserve `#9d1a1f` for the single primary action per view and `#caa272` for subtle highlights so the cashier's eye locks immediately onto what matters.
 - **Calibrated Spacing**: Stick strictly to Tailwind's spacing scale (`4, 8, 12, 16, 24, 32, 48px`). Keep POS surfaces crisp, scannable, and clutter-free.
 

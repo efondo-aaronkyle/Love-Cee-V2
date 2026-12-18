@@ -15,7 +15,7 @@ const serverEnvSchema = z.object({
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long"),
   APP_URL: z.string().url().default("http://localhost:3000"),
-  SHOP_NAME: z.string().min(1).default("Love.cee"),
+  SHOP_NAME: z.string().min(1).default("Love Cee"),
   SHOP_TIMEZONE: z.string().min(1).default("Asia/Manila"),
   SHOP_CURRENCY: z.string().length(3).default("PHP"),
   SHOP_LOCALE: z.string().min(2).default("en-PH"),

@@ -14,12 +14,12 @@ const TEST_SECRET = "test-secret-key-with-at-least-32-characters-long";
 describe("loginSchema validation", () => {
   it("accepts valid username or email credentials", () => {
     const parsed = loginSchema.safeParse({
-      identifier: "  superadmin  ",
-      password: "SuperAdmin123!",
+      identifier: "  staffuser  ",
+      password: "TestOnlyPass!99",
     });
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.identifier).toBe("superadmin");
+      expect(parsed.data.identifier).toBe("staffuser");
     }
   });
 

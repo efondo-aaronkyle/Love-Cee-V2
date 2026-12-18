@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Store } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { ProductCardSkeleton } from "@/components/shared/skeleton-patterns";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories } from "@/features/inventory/hooks/use-inventory";
@@ -105,17 +110,17 @@ export function PosView() {
   }
 
   return (
-    <div className="space-y-5">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-5">
       <div className="no-print">
         <PageHeader
           title="Point of Sale"
-          description="Select freshly baked items for counter checkout. Press / to search or F9 to checkout."
+          description="Select cookies, cheesecakes, or puddings for counter checkout. Press / to search or F9 to checkout."
         />
       </div>
 
       <div className="no-print grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
         {/* Left: Search, Category Pills & Product Grid */}
-        <section aria-label="Bakery menu" className="space-y-4">
+        <section aria-label="Cookie shop menu" className="space-y-4">
           <div className="space-y-3">
             <div className="relative">
               <Search
@@ -127,7 +132,7 @@ export function PosView() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search cookies, cheesecakes, or SKU… (/)"
+                placeholder="Search cookies, cheesecakes, puddings, or SKU… (/)"
                 aria-label="Search POS menu"
                 className="h-11 bg-card pl-10 text-sm"
               />
@@ -152,26 +157,35 @@ export function PosView() {
               >
                 All Items
               </button>
-              {categories.map((category) => {
-                const active = selectedCategoryId === String(category.id);
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedCategoryId(String(category.id))}
-                    className={cn(
-                      "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground hover:bg-secondary",
-                    )}
-                  >
-                    {category.name}
-                  </button>
-                );
-              })}
+              {categoriesQuery.isLoading
+                ? Array.from({ length: 4 }).map((_, idx) => (
+                    <Skeleton
+                      key={idx}
+                      className="h-10 w-24 rounded-full"
+                    />
+                  ))
+                : categories.map((category) => {
+                    const active = selectedCategoryId === String(category.id);
+                    return (
+                      <button
+                        key={category.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() =>
+                          setSelectedCategoryId(String(category.id))
+                        }
+                        className={cn(
+                          "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-secondary",
+                        )}
+                      >
+                        {category.name}
+                      </button>
+                    );
+                  })}
             </div>
           </div>
 
@@ -185,9 +199,12 @@ export function PosView() {
               onRetry={() => productsQuery.refetch()}
             />
           ) : productsQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              aria-busy="true"
+              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {Array.from({ length: 6 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-[136px] rounded-xl" />
+                <ProductCardSkeleton key={idx} />
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
@@ -195,6 +212,7 @@ export function PosView() {
               <EmptyState
                 title="No menu items found"
                 description="Try clearing your search filter or switching categories."
+                icon={<Store className="size-4" />}
               />
             </div>
           ) : (
@@ -225,6 +243,6 @@ export function PosView() {
         receipt={activeReceipt}
         onClose={() => setActiveReceipt(null)}
       />
-    </div>
+    </AnimatedContent>
   );
 }

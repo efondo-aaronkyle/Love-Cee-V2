@@ -7,14 +7,23 @@ import {
   ShoppingBag,
   TrendingUp,
 } from "lucide-react";
+import { IconStack } from "@/components/reui/icon-stack";
 import { NumberTicker } from "@/components/magicui/number-ticker";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import {
   DateRangeFilter,
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartSkeleton,
+  RankedListSkeleton,
+  StatCardSkeleton,
+} from "@/components/shared/skeleton-patterns";
 import { useDashboardSummary } from "@/features/dashboard/hooks/use-analytics";
 import { getTodayBusinessDate, shiftBusinessDate } from "@/lib/date-range";
 import { formatMoney } from "@/lib/money";
@@ -41,10 +50,10 @@ export function DashboardView({ permissions }: DashboardViewProps) {
   const data = dashboardQuery.data;
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Sales Dashboard"
-        description="Timezone-accurate revenue KPIs, best-selling bakery items, and order history."
+        description="Timezone-accurate revenue KPIs, best-selling cookies & treats, and order history."
         actions={
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
         }
@@ -68,7 +77,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
           >
             {dashboardQuery.isLoading || !data ? (
               Array.from({ length: 4 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-28 rounded-xl" />
+                <StatCardSkeleton key={idx} />
               ))
             ) : (
               <>
@@ -125,7 +134,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
 
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
                   <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    <span>Bakery Units Sold</span>
+                    <span>Units Sold</span>
                     <ShoppingBag className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div>
@@ -133,7 +142,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                       <NumberTicker value={data.kpis.totalUnitsSold} />
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Cookies, cheesecakes &amp; drinks
+                      Cookies, cheesecakes &amp; puddings
                     </p>
                   </div>
                 </div>
@@ -155,7 +164,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                 </div>
               </div>
               {dashboardQuery.isLoading || !data ? (
-                <Skeleton className="h-64 w-full rounded-lg" />
+                <ChartSkeleton />
               ) : (
                 <RevenueTrendChart data={data.dailyTrend} />
               )}
@@ -172,15 +181,16 @@ export function DashboardView({ permissions }: DashboardViewProps) {
               </div>
 
               {dashboardQuery.isLoading || !data ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-10 w-full" />
-                  ))}
-                </div>
+                <RankedListSkeleton rows={5} />
               ) : data.topProducts.length === 0 ? (
-                <p className="py-12 text-center text-sm text-muted-foreground">
-                  No item sales in this range yet.
-                </p>
+                <div className="flex flex-col items-center justify-center gap-2.5 py-8 text-center">
+                  <IconStack aria-hidden="true" className="h-16 w-14">
+                    <ShoppingBag className="size-3.5" />
+                  </IconStack>
+                  <p className="text-sm text-muted-foreground">
+                    No item sales in this range yet.
+                  </p>
+                </div>
               ) : (
                 <ol className="space-y-3">
                   {data.topProducts.map((item, index) => (
@@ -216,6 +226,6 @@ export function DashboardView({ permissions }: DashboardViewProps) {
       {canViewOrders ? (
         <OrderHistorySection dateRange={dateRange} permissions={permissions} />
       ) : null}
-    </div>
+    </AnimatedContent>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Single Source of Truth for Love.cee V2 RBAC permission keys.
+ * Single Source of Truth for Love Cee V2 RBAC permission keys.
  * Shared across database seeding, backend authorization guards,
  * navigation filtering, and client PermissionGate checks.
  */
@@ -47,8 +47,6 @@ export function isPermissionKey(value: string): value is PermissionKey {
 export const SYSTEM_ROLES = {
   SUPERADMIN: "superadmin",
   ADMIN: "admin",
-  CASHIER: "cashier",
-  INVENTORY_CLERK: "inventory_clerk",
 } as const;
 
 export type SystemRoleName = (typeof SYSTEM_ROLES)[keyof typeof SYSTEM_ROLES];

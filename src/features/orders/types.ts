@@ -1,10 +1,10 @@
-import type { PaymentMethodOption } from "@/features/pos/schemas";
+import type { RecordedPaymentMethod } from "@/features/pos/schemas";
 
 export interface OrderHistoryItem {
   id: number;
   receiptNumber: string;
   status: "completed" | "voided";
-  paymentMethod: PaymentMethodOption;
+  paymentMethod: RecordedPaymentMethod;
   itemCount: number;
   subtotalCents: number;
   discountCents: number;
@@ -43,7 +43,7 @@ export interface TopProductMetric {
 }
 
 export interface PaymentBreakdownItem {
-  method: PaymentMethodOption;
+  method: RecordedPaymentMethod;
   orderCount: number;
   revenueCents: number;
 }

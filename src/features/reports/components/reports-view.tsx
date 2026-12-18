@@ -13,6 +13,10 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
+import {
   DataTable,
   type DataTableColumnDef,
 } from "@/components/shared/data-table";
@@ -21,10 +25,14 @@ import {
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
 import { PageHeader } from "@/components/shared/page-header";
+import {
+  ChartSkeleton,
+  RankedListSkeleton,
+  StatCardSkeleton,
+} from "@/components/shared/skeleton-patterns";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { RevenueTrendChart } from "@/features/dashboard/components/revenue-trend-chart";
 import {
   useInventoryValuationReport,
@@ -95,6 +103,7 @@ export function ReportsView() {
       {
         accessorKey: "orderCount",
         header: "Completed Orders",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.orderCount}
@@ -104,6 +113,7 @@ export function ReportsView() {
       {
         accessorKey: "unitsSold",
         header: "Units Sold",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.unitsSold}
@@ -113,6 +123,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueCents",
         header: "Revenue",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.revenueCents)}
@@ -146,6 +157,7 @@ export function ReportsView() {
       {
         accessorKey: "unitsSold",
         header: "Units Sold",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.unitsSold}
@@ -155,6 +167,7 @@ export function ReportsView() {
       {
         accessorKey: "orderCount",
         header: "Orders",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.orderCount}
@@ -164,6 +177,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueCents",
         header: "Gross Revenue",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.revenueCents)}
@@ -173,6 +187,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueSharePercent",
         header: "Share",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {row.original.revenueSharePercent.toFixed(1)}%
@@ -209,6 +224,7 @@ export function ReportsView() {
       {
         accessorKey: "priceCents",
         header: "Unit Price",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {formatMoney(row.original.priceCents)}
@@ -218,6 +234,7 @@ export function ReportsView() {
       {
         accessorKey: "stockQuantity",
         header: "Stock / Min",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             <strong className="font-semibold">
@@ -232,6 +249,7 @@ export function ReportsView() {
       {
         accessorKey: "valuationCents",
         header: "Retail Value",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.valuationCents)}
@@ -241,6 +259,7 @@ export function ReportsView() {
       {
         accessorKey: "status",
         header: "Status",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },
@@ -313,107 +332,113 @@ export function ReportsView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Reports"
-        description="Timezone-accurate Sales, Product Performance, and Inventory Valuation reporting."
-        actions={
-          <div className="no-print flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleExportCsv}
-              className="h-10 gap-2 bg-card"
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Export CSV
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.print()}
-              className="h-10 gap-2 bg-card"
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              Print
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Tabs + Date Range */}
-      <div className="no-print flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          className="inline-flex rounded-lg border border-border bg-card p-1"
-          role="tablist"
-          aria-label="Report type"
-        >
-          {REPORT_TABS.map((tab) => {
-            const active = activeTab === tab.value;
-            return (
-              <button
-                key={tab.value}
+      <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
+        <PageHeader
+          title="Reports"
+          description="Timezone-accurate Sales, Product Performance, and Inventory Valuation reporting."
+          actions={
+            <div className="no-print flex items-center gap-2">
+              <Button
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.value)}
-                className={cn(
-                  "min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-secondary",
-                )}
+                variant="outline"
+                onClick={handleExportCsv}
+                className="h-10 gap-2 bg-card"
               >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+                <Download className="size-4" aria-hidden="true" />
+                Export CSV
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.print()}
+                className="h-10 gap-2 bg-card"
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                Print
+              </Button>
+            </div>
+          }
+        />
 
-        {activeTab !== "inventory" ? (
-          <DateRangeFilter value={dateRange} onChange={setDateRange} />
-        ) : null}
-      </div>
+        {/* Tabs + Date Range */}
+        <div className="no-print flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            className="inline-flex rounded-lg border border-border bg-card p-1"
+            role="tablist"
+            aria-label="Report type"
+          >
+            {REPORT_TABS.map((tab) => {
+              const active = activeTab === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={cn(
+                    "min-h-10 rounded-md px-3.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground hover:bg-secondary",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab !== "inventory" ? (
+            <DateRangeFilter value={dateRange} onChange={setDateRange} />
+          ) : null}
+        </div>
+      </AnimatedContent>
 
       {/* Sales Report Tab */}
       {activeTab === "sales" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="sales"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.08}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Sales"
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.totalRevenueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${salesQuery.data?.summary.completedOrders ?? 0} completed orders`}
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Average Order Value"
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.averageOrderValueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${salesQuery.data?.summary.totalUnitsSold ?? 0} units sold`}
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Total Discounts"
               value={
                 salesQuery.data
                   ? formatMoney(salesQuery.data.summary.totalDiscountCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint="Applied at counter"
+              isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Voided Orders"
-              value={salesQuery.data?.summary.voidedOrders ?? "—"}
-              tone={
-                salesQuery.data && salesQuery.data.summary.voidedOrders > 0
-                  ? "warning"
-                  : "default"
-              }
+              value={salesQuery.data?.summary.voidedOrders ?? 0}
               hint="Excluded from sales total"
+              isLoading={salesQuery.isLoading}
             />
           </div>
 
@@ -423,7 +448,7 @@ export function ReportsView() {
                 Daily Revenue Breakdown
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
-                <Skeleton className="h-64 w-full" />
+                <ChartSkeleton />
               ) : (
                 <RevenueTrendChart
                   data={[...salesQuery.data.dailyRows].reverse()}
@@ -433,14 +458,10 @@ export function ReportsView() {
 
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
-                Payment Method Mix
+                Payment Method
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
+                <RankedListSkeleton rows={3} showRank={false} />
               ) : (
                 <ul className="space-y-3">
                   {salesQuery.data.paymentBreakdown.map((item) => (
@@ -480,35 +501,50 @@ export function ReportsView() {
             emptyTitle="No sales data in this period"
             emptyDescription="Complete POS orders or widen your date range to inspect daily sales totals."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
 
       {/* Product Performance Tab */}
       {activeTab === "products" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="products"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.04}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Item Gross Revenue"
               value={
                 productQuery.data
                   ? formatMoney(productQuery.data.totalRevenueCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint="Across completed receipts"
+              isLoading={productQuery.isLoading}
             />
             <StatCard
               label="Total Units Sold"
-              value={productQuery.data?.totalUnitsSold ?? "—"}
+              value={productQuery.data?.totalUnitsSold ?? 0}
               hint="All menu items combined"
+              isLoading={productQuery.isLoading}
             />
             <StatCard
               label="Active Selling SKUs"
-              value={productQuery.data?.rows.length ?? "—"}
+              value={productQuery.data?.rows.length ?? 0}
               hint="Items with at least 1 sale"
+              isLoading={productQuery.isLoading}
             />
           </div>
 
-          {productQuery.data && productQuery.data.rows.length > 0 ? (
+          {productQuery.isLoading ? (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
+                Top Products by Revenue
+              </h2>
+              <ChartSkeleton />
+            </div>
+          ) : productQuery.data && productQuery.data.rows.length > 0 ? (
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
                 Top Products by Revenue
@@ -595,52 +631,56 @@ export function ReportsView() {
             emptyTitle="No product sales recorded"
             emptyDescription="Product performance rankings appear once orders are completed in this date range."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
 
       {/* Inventory Valuation Tab */}
       {activeTab === "inventory" ? (
-        <div className="space-y-6">
+        <AnimatedContent
+          key="inventory"
+          {...PAGE_ENTRANCE_PROPS}
+          delay={0.04}
+          className="space-y-6"
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Retail Valuation"
               value={
                 inventoryQuery.data
                   ? formatMoney(inventoryQuery.data.summary.totalValuationCents)
-                  : "—"
+                  : formatMoney(0)
               }
               hint={`${inventoryQuery.data?.summary.totalUnits ?? 0} total units`}
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Active Menu SKUs"
-              value={inventoryQuery.data?.summary.activeSkuCount ?? "—"}
+              value={inventoryQuery.data?.summary.activeSkuCount ?? 0}
               hint="Tracked in live inventory"
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Low-Stock Items"
-              value={inventoryQuery.data?.summary.lowStockCount ?? "—"}
-              tone={
-                inventoryQuery.data &&
-                inventoryQuery.data.summary.lowStockCount > 0
-                  ? "warning"
-                  : "positive"
-              }
+              value={inventoryQuery.data?.summary.lowStockCount ?? 0}
               hint="At or below alert threshold"
+              isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Out-of-Stock Items"
-              value={inventoryQuery.data?.summary.outOfStockCount ?? "—"}
-              tone={
-                inventoryQuery.data &&
-                inventoryQuery.data.summary.outOfStockCount > 0
-                  ? "danger"
-                  : "default"
-              }
+              value={inventoryQuery.data?.summary.outOfStockCount ?? 0}
               hint="Needs immediate restock"
+              isLoading={inventoryQuery.isLoading}
             />
           </div>
 
-          {inventoryQuery.data && inventoryQuery.data.byCategory.length > 0 ? (
+          {inventoryQuery.isLoading ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <StatCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : inventoryQuery.data &&
+            inventoryQuery.data.byCategory.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {inventoryQuery.data.byCategory.map((cat) => (
                 <div
@@ -674,7 +714,7 @@ export function ReportsView() {
             emptyTitle="No active inventory items"
             emptyDescription="Add products in Inventory Management to see valuation reports."
           />
-        </div>
+        </AnimatedContent>
       ) : null}
     </div>
   );

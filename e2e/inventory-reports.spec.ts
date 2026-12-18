@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, logoutCurrentUser } from "./helpers/auth";
+import { loginAsSuperadmin, logoutCurrentUser } from "./helpers/auth";
 
 test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
   test("creates a low-stock product, updates header alert badge, restocks, and archives cleanly", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
     await page.goto("/inventory");
 
     const uniqueSuffix = String(Date.now()).slice(-5);
@@ -33,7 +33,9 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
     ).toBeVisible({ timeout: 10_000 });
 
     // 3. Restock +10 -> flips to In Stock (12 / 5)
-    await row.getByRole("button", { name: /^Stock$/i }).click();
+    await row
+      .getByRole("button", { name: new RegExp(`Adjust stock for ${name}`) })
+      .click();
     await page
       .getByLabel(/Reason \/ Movement Note/i)
       .fill("Playwright restock test");
@@ -53,7 +55,7 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
   test("renders Sales, Product Performance, and Inventory Valuation reports cleanly", async ({
     page,
   }) => {
-    await loginAs(page, "superadmin", "SuperAdmin123!");
+    await loginAsSuperadmin(page);
     await page.goto("/reports");
 
     await expect(

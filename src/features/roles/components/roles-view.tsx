@@ -3,16 +3,21 @@
 import { useMemo, useState } from "react";
 import { Loader2, Lock, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PermissionGate } from "@/components/shared/permission-gate";
+import { RolesMatrixSkeleton } from "@/components/shared/skeleton-patterns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useDeleteRole,
   useRolesAndPermissions,
@@ -301,10 +306,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Roles & Permissions"
-        description="Configure granular module access across Love.cee staff roles. Changes take effect immediately."
+        description="Configure granular module access across Love Cee staff roles. Changes take effect immediately."
         actions={
           <PermissionGate
             granted={permissions}
@@ -332,10 +337,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
           onRetry={() => rolesQuery.refetch()}
         />
       ) : rolesQuery.isLoading ? (
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <Skeleton className="h-72 rounded-xl" />
-          <Skeleton className="h-96 rounded-xl" />
-        </div>
+        <RolesMatrixSkeleton />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[280px_1fr]">
           {/* Role List */}
@@ -355,7 +357,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
                   <li key={role.id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedRoleId(role.id)}
+                      onClick={() => {
+                        trackEntityView("role", role.id);
+                        setSelectedRoleId(role.id);
+                      }}
                       className={cn(
                         "flex w-full flex-col gap-1 px-4 py-3.5 text-left transition-colors",
                         isSelected
@@ -427,9 +432,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
         title={`Delete role "${deletingRole?.displayName ?? ""}"?`}
         description="This permanently removes the custom role. Roles with assigned staff accounts cannot be deleted."
         confirmLabel="Delete Role"
+        icon={Trash2}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </AnimatedContent>
   );
 }

@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Search, UserCheck, UserX, Users } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   DataTable,
@@ -22,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useDeactivateUser,
   useRolesCatalog,
@@ -110,6 +115,7 @@ export function UsersView({
       {
         accessorKey: "roleDisplayName",
         header: "Role",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <Badge className="bg-accent text-xs font-medium text-accent-foreground hover:bg-accent">
             {row.original.roleDisplayName}
@@ -119,6 +125,7 @@ export function UsersView({
       {
         accessorKey: "isActive",
         header: "Status",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => (
           <StatusBadge
@@ -129,6 +136,7 @@ export function UsersView({
       {
         accessorKey: "lastLoginAt",
         header: "Last Sign In",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {row.original.lastLoginAt
@@ -139,7 +147,8 @@ export function UsersView({
       },
       {
         id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
+        header: "Actions",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => {
           const staff = row.original;
@@ -148,7 +157,7 @@ export function UsersView({
           const isSelf = staff.id === currentUserId;
 
           return (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-center gap-1.5">
               {canUpdate && !lockedSuperadmin ? (
                 <Button
                   type="button"
@@ -156,7 +165,9 @@ export function UsersView({
                   size="icon-sm"
                   className="size-9"
                   aria-label={`Edit ${staff.fullName}`}
+                  title="Edit staff"
                   onClick={() => {
+                    trackEntityView("user", staff.id);
                     setEditingUser(staff);
                     setFormOpen(true);
                   }}
@@ -175,6 +186,7 @@ export function UsersView({
                   size="icon-sm"
                   className="size-9 text-muted-foreground hover:text-destructive"
                   aria-label={`Deactivate ${staff.fullName}`}
+                  title="Deactivate staff"
                   onClick={() => setDeactivatingUser(staff)}
                 >
                   <UserX className="size-4" aria-hidden="true" />
@@ -189,10 +201,10 @@ export function UsersView({
   );
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Staff Users"
-        description="Manage Love.cee staff accounts, counter role assignments, and session access."
+        description="Manage Love Cee staff accounts, counter role assignments, and session access."
         actions={
           <PermissionGate
             granted={permissions}
@@ -216,19 +228,21 @@ export function UsersView({
       <section className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Total Staff Accounts"
-          value={summary?.totalUsers ?? "—"}
+          value={summary?.totalUsers ?? 0}
           icon={<Users className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Active Accounts"
-          value={summary?.activeUsers ?? "—"}
-          tone="positive"
+          value={summary?.activeUsers ?? 0}
           icon={<UserCheck className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Deactivated"
-          value={summary?.inactiveUsers ?? "—"}
+          value={summary?.inactiveUsers ?? 0}
           icon={<UserX className="size-4" />}
+          isLoading={usersQuery.isLoading}
         />
       </section>
 
@@ -281,6 +295,7 @@ export function UsersView({
         onRetry={() => usersQuery.refetch()}
         emptyTitle="No staff accounts found"
         emptyDescription="Adjust your search filter or add a new staff member."
+        emptyIcon={<Users className="size-4" />}
       />
 
       <UserFormDialog
@@ -300,9 +315,10 @@ export function UsersView({
         title={`Deactivate ${deactivatingUser?.fullName ?? "staff account"}?`}
         description="This immediately revokes all active counter sessions for this staff member while preserving their historical receipts and audit logs."
         confirmLabel="Deactivate Account"
+        icon={UserX}
         isPending={deactivateMutation.isPending}
         onConfirm={handleConfirmDeactivate}
       />
-    </div>
+    </AnimatedContent>
   );
 }

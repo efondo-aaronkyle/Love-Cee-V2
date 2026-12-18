@@ -1,16 +1,16 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -19,7 +19,7 @@ interface ConfirmDialogProps {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "default" | "destructive";
+  icon?: LucideIcon;
   isPending?: boolean;
   onConfirm: () => void | Promise<void>;
 }
@@ -31,39 +31,48 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
-  variant = "destructive",
+  icon: Icon = CircleAlert,
   isPending = false,
   onConfirm,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
+      <AlertDialogContent className="sm:max-w-md">
+        <div className="flex items-start gap-3.5 py-1">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Icon className="size-5" aria-hidden="true" />
+          </div>
+          <div className="flex flex-col justify-center gap-1">
+            <AlertDialogTitle className="font-heading text-base font-semibold text-foreground">
+              {title}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </AlertDialogDescription>
+          </div>
+        </div>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
+          <AlertDialogCancel
+            disabled={isPending}
+            className="h-11 w-full px-5 sm:flex-1"
+          >
             {cancelLabel}
           </AlertDialogCancel>
-          <AlertDialogAction
+          <InteractiveHoverButton
+            type="button"
             disabled={isPending}
             onClick={onConfirm}
-            className={
-              variant === "destructive"
-                ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                : undefined
+            icon={
+              isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Icon className="size-4" />
+              )
             }
+            className="h-11 w-full px-5 sm:flex-1"
           >
-            {isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Working…
-              </>
-            ) : (
-              confirmLabel
-            )}
-          </AlertDialogAction>
+            {isPending ? "Working…" : confirmLabel}
+          </InteractiveHoverButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

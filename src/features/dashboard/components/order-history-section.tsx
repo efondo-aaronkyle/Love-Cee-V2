@@ -5,6 +5,7 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   ReceiptText,
   Search,
 } from "lucide-react";
@@ -56,9 +57,9 @@ export function OrderHistorySection({
 }: OrderHistorySectionProps) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"all" | "completed" | "voided">("all");
-  const [paymentMethod, setPaymentMethod] = useState<
-    "all" | "cash" | "gcash" | "card"
-  >("all");
+  const [paymentMethod, setPaymentMethod] = useState<"all" | "cash" | "gcash">(
+    "all",
+  );
   const [page, setPage] = useState(1);
 
   const [viewingReceipt, setViewingReceipt] = useState<ReceiptOrder | null>(
@@ -78,7 +79,7 @@ export function OrderHistorySection({
     from: dateRange.from,
     to: dateRange.to,
     page,
-    pageSize: 10,
+    pageSize: 15,
   });
 
   const items = ordersQuery.data?.items ?? [];
@@ -130,7 +131,7 @@ export function OrderHistorySection({
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Receipt # or customer…"
+              placeholder="Receipt # or order type…"
               aria-label="Search orders"
               className="h-10 bg-card pl-9 text-sm"
             />
@@ -165,7 +166,7 @@ export function OrderHistorySection({
             value={paymentMethod}
             onValueChange={(value) => {
               if (value) {
-                setPaymentMethod(value as "all" | "cash" | "gcash" | "card");
+                setPaymentMethod(value as "all" | "cash" | "gcash");
                 setPage(1);
               }
             }}
@@ -176,16 +177,13 @@ export function OrderHistorySection({
                   ? "All Payments"
                   : paymentMethod === "gcash"
                     ? "GCash"
-                    : paymentMethod === "card"
-                      ? "Card"
-                      : "Cash"}
+                    : "Cash"}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Payments</SelectItem>
               <SelectItem value="cash">Cash</SelectItem>
               <SelectItem value="gcash">GCash</SelectItem>
-              <SelectItem value="card">Card</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -201,7 +199,10 @@ export function OrderHistorySection({
           onRetry={() => ordersQuery.refetch()}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          aria-busy={ordersQuery.isLoading || undefined}
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -209,22 +210,22 @@ export function OrderHistorySection({
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Receipt
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Date &amp; Time
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Cashier / Customer
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Cashier / Order Type
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Payment
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Total
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Status
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -234,11 +235,35 @@ export function OrderHistorySection({
                 {ordersQuery.isLoading ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <TableRow key={idx}>
-                      {Array.from({ length: 7 }).map((__, colIdx) => (
-                        <TableCell key={colIdx} className="px-4 py-3.5">
-                          <Skeleton className="h-4 w-24" />
-                        </TableCell>
-                      ))}
+                      <TableCell className="px-4 py-3">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-32" />
+                          <Skeleton className="h-3 w-14" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-28" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="space-y-1.5">
+                          <Skeleton className="mx-auto h-3.5 w-28" />
+                          <Skeleton className="mx-auto h-3 w-20" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-5 w-14 rounded-full" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-4 w-20" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-5 w-20 rounded-full" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex justify-center gap-1.5">
+                          <Skeleton className="size-9 rounded-md" />
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : items.length === 0 ? (
@@ -247,6 +272,7 @@ export function OrderHistorySection({
                       <EmptyState
                         title="No orders found"
                         description="Completed counter orders within this date range will appear here."
+                        icon={<ReceiptText className="size-4" />}
                       />
                     </TableCell>
                   </TableRow>
@@ -265,10 +291,10 @@ export function OrderHistorySection({
                           {order.itemCount === 1 ? "unit" : "units"}
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="px-4 py-3 text-center font-mono text-xs text-muted-foreground tabular-nums">
                         {formatShopDateTime(order.createdAt)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-sm">
+                      <TableCell className="px-4 py-3 text-center text-sm">
                         <p className="font-medium text-foreground">
                           {order.cashierName}
                         </p>
@@ -278,43 +304,52 @@ export function OrderHistorySection({
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-xs font-medium capitalize text-foreground">
+                      <TableCell className="px-4 py-3 text-center text-xs font-medium capitalize text-foreground">
                         {order.paymentMethod === "gcash"
                           ? "GCash"
                           : order.paymentMethod}
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-sm font-semibold text-foreground tabular-nums">
+                      <TableCell className="px-4 py-3 text-center font-mono text-sm font-semibold text-foreground tabular-nums">
                         {formatMoney(order.totalCents)}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-4 py-3 text-center">
                         <StatusBadge status={order.status} />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon-sm"
                             disabled={loadingReceiptId === order.id}
+                            aria-label={`View receipt ${order.receiptNumber}`}
+                            title="View receipt"
                             onClick={() => handleViewReceipt(order.id)}
-                            className="h-9 gap-1.5 bg-background px-2.5 text-xs"
+                            className="size-9"
                           >
-                            <ReceiptText
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                            Receipt
+                            {loadingReceiptId === order.id ? (
+                              <Loader2
+                                className="size-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ReceiptText
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                            )}
                           </Button>
                           {canVoid && order.status === "completed" ? (
                             <Button
                               type="button"
                               variant="ghost"
-                              size="sm"
+                              size="icon-sm"
+                              aria-label={`Void order ${order.receiptNumber}`}
+                              title="Void order"
                               onClick={() => setVoidingOrder(order)}
-                              className="h-9 gap-1 px-2.5 text-xs text-muted-foreground hover:text-destructive"
+                              className="size-9 text-muted-foreground hover:text-destructive"
                             >
-                              <Ban className="size-3.5" aria-hidden="true" />
-                              Void
+                              <Ban className="size-4" aria-hidden="true" />
                             </Button>
                           ) : null}
                         </div>

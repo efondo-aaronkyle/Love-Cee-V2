@@ -12,6 +12,10 @@ import {
   Store,
 } from "lucide-react";
 import {
+  AnimatedContent,
+  PAGE_ENTRANCE_PROPS,
+} from "@/components/reactbits/animated-content";
+import {
   DateRangeFilter,
   type DateRangeValue,
 } from "@/components/shared/date-range-filter";
@@ -23,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -46,6 +51,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuditLogs } from "@/features/audit-logs/hooks/use-audit-logs";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import type { AuditModuleFilter } from "@/features/audit-logs/schemas";
 import type { AuditLogItem } from "@/features/audit-logs/types";
 import { formatShopDateTime } from "@/lib/format";
@@ -53,11 +59,14 @@ import { formatShopDateTime } from "@/lib/format";
 const MODULE_OPTIONS: readonly { value: AuditModuleFilter; label: string }[] = [
   { value: "all", label: "All Modules" },
   { value: "auth", label: "Auth" },
+  { value: "dashboard", label: "Dashboard" },
   { value: "orders", label: "Orders" },
   { value: "products", label: "Products" },
   { value: "inventory", label: "Inventory" },
+  { value: "reports", label: "Reports" },
   { value: "users", label: "Users" },
   { value: "roles", label: "Roles" },
+  { value: "audit_logs", label: "Audit Logs" },
 ];
 
 export function AuditLogsView() {
@@ -88,7 +97,7 @@ export function AuditLogsView() {
     "All Modules";
 
   return (
-    <div className="space-y-6">
+    <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Audit Logs"
         description="Immutable governance trail of sign-ins, POS orders, stock changes, and staff administration."
@@ -97,27 +106,31 @@ export function AuditLogsView() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Matching Events"
-          value={summary?.totalMatching ?? "—"}
+          value={summary?.totalMatching ?? 0}
           hint="Current filter selection"
           icon={<Activity className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Today's Activity"
-          value={summary?.todayEvents ?? "—"}
+          value={summary?.todayEvents ?? 0}
           hint="Recorded today (Asia/Manila)"
           icon={<Clock className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Auth Sign-Ins / Outs"
-          value={summary?.authEvents ?? "—"}
+          value={summary?.authEvents ?? 0}
           hint="All-time authentication logs"
           icon={<KeyRound className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="POS & Stock Actions"
-          value={summary?.operationalEvents ?? "—"}
+          value={summary?.operationalEvents ?? 0}
           hint="Orders, products & stock"
           icon={<Store className="size-4" />}
+          isLoading={logsQuery.isLoading}
         />
       </section>
 
@@ -182,7 +195,10 @@ export function AuditLogsView() {
           onRetry={() => logsQuery.refetch()}
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          aria-busy={logsQuery.isLoading || undefined}
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -193,13 +209,13 @@ export function AuditLogsView() {
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Actor
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Module / Action
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Summary
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Details
                   </TableHead>
                 </TableRow>
@@ -209,11 +225,29 @@ export function AuditLogsView() {
                 {logsQuery.isLoading ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <TableRow key={idx}>
-                      {Array.from({ length: 5 }).map((__, colIdx) => (
-                        <TableCell key={colIdx} className="px-4 py-3.5">
-                          <Skeleton className="h-4 w-28" />
-                        </TableCell>
-                      ))}
+                      <TableCell className="px-4 py-3">
+                        <Skeleton className="h-3.5 w-28" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="space-y-1.5">
+                          <Skeleton className="h-3.5 w-28" />
+                          <Skeleton className="h-3 w-16" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Skeleton className="h-5 w-16 rounded-full" />
+                          <Skeleton className="h-3.5 w-24" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-52" />
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex justify-center">
+                          <Skeleton className="size-9 rounded-md" />
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : items.length === 0 ? (
@@ -222,6 +256,7 @@ export function AuditLogsView() {
                       <EmptyState
                         title="No audit events match your filters"
                         description="Widen your date range or clear your search filter to inspect recorded activity."
+                        icon={<Activity className="size-4" />}
                       />
                     </TableCell>
                   </TableRow>
@@ -244,8 +279,8 @@ export function AuditLogsView() {
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <Badge className="bg-accent text-[11px] font-medium text-accent-foreground hover:bg-accent">
                             {log.module}
                           </Badge>
@@ -254,26 +289,29 @@ export function AuditLogsView() {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-md px-4 py-3 text-sm text-foreground">
+                      <TableCell className="max-w-md px-4 py-3 text-center text-sm text-foreground">
                         <p className="truncate">{log.summary}</p>
                         {log.entityId ? (
                           <p className="font-mono text-[11px] text-muted-foreground">
                             Entity #{log.entityId}
-                            {log.ipAddress ? ` · ${log.ipAddress}` : ""}
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-center">
                         {log.metadata ? (
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setInspecting(log)}
-                            className="h-9 gap-1.5 bg-background px-2.5 text-xs"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Inspect audit event #${log.id}`}
+                            title="Inspect details"
+                            onClick={() => {
+                              trackEntityView("audit_log", log.id);
+                              setInspecting(log);
+                            }}
+                            className="size-9"
                           >
-                            <FileJson className="size-3.5" aria-hidden="true" />
-                            Inspect
+                            <FileJson className="size-4" aria-hidden="true" />
                           </Button>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
@@ -335,7 +373,7 @@ export function AuditLogsView() {
             <DialogDescription>{inspecting?.summary}</DialogDescription>
           </DialogHeader>
           {inspecting ? (
-            <div className="space-y-3 text-xs">
+            <DialogBody className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-secondary/40 p-3">
                 <div>
                   <span className="text-muted-foreground">Actor:</span>{" "}
@@ -358,13 +396,13 @@ export function AuditLogsView() {
                   <span className="font-mono">{inspecting.action}</span>
                 </div>
               </div>
-              <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
+              <pre className="no-scrollbar max-h-72 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
                 {JSON.stringify(inspecting.metadata, null, 2)}
               </pre>
-            </div>
+            </DialogBody>
           ) : null}
         </DialogContent>
       </Dialog>
-    </div>
+    </AnimatedContent>
   );
 }
