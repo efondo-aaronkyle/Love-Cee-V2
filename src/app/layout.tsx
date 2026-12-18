@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   },
   description:
     "Cookie shop Point-of-Sale and Inventory Management System for Love Cee.",
+  icons: {
+    icon: [{ url: "/images/lovecee-logo.png", type: "image/png" }],
+    shortcut: "/images/lovecee-logo.png",
+    apple: "/images/lovecee-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
