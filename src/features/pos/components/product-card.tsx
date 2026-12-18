@@ -26,7 +26,7 @@ export function ProductCard({
       disabled={isOutOfStock}
       onClick={() => onSelect(product)}
       className={cn(
-        "group relative flex min-h-[136px] w-full flex-col justify-between rounded-xl border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative flex min-h-[120px] w-full flex-col justify-between rounded-xl border p-3.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isOutOfStock
           ? "cursor-not-allowed border-border/70 bg-secondary/50 opacity-60"
           : quantityInCart > 0
@@ -55,7 +55,7 @@ export function ProductCard({
         </p>
       </div>
 
-      <div className="mt-3 flex items-end justify-between gap-2 pt-2">
+      <div className="mt-2 flex items-end justify-between gap-2 pt-1.5">
         <span className="font-mono text-base font-semibold text-foreground tabular-nums">
           {formatMoney(product.priceCents)}
         </span>
