@@ -11,6 +11,12 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProductCardSkeleton } from "@/components/shared/skeleton-patterns";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories } from "@/features/inventory/hooks/use-inventory";
@@ -25,11 +31,14 @@ import { ProductCard } from "./product-card";
 import { ReceiptDialog } from "./receipt-dialog";
 
 const EMPTY_PRODUCTS: ProductItem[] = [];
+const POS_PAGE_SIZE = 9;
 
 export function PosView() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+  const [activeSlide, setActiveSlide] = useState(0);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptOrder | null>(null);
 
@@ -49,6 +58,23 @@ export function PosView() {
       syncCatalogStock(products);
     }
   }, [products, syncCatalogStock]);
+
+  // Sync pill indicator whenever the carousel settles on a new slide.
+  useEffect(() => {
+    if (!carouselApi) return;
+
+    const handleSelect = () => {
+      setActiveSlide(carouselApi.selectedScrollSnap());
+    };
+
+    carouselApi.on("select", handleSelect);
+    carouselApi.on("reInit", handleSelect);
+
+    return () => {
+      carouselApi.off("select", handleSelect);
+      carouselApi.off("reInit", handleSelect);
+    };
+  }, [carouselApi]);
 
   // Counter keyboard shortcuts: `/` focuses search, `F9` or `Ctrl+Enter` opens checkout.
   useEffect(() => {
@@ -102,6 +128,24 @@ export function PosView() {
     });
   }, [products, search, selectedCategoryId]);
 
+  const productSlides = useMemo(() => {
+    const slides: ProductItem[][] = [];
+    for (let i = 0; i < filteredProducts.length; i += POS_PAGE_SIZE) {
+      slides.push(filteredProducts.slice(i, i + POS_PAGE_SIZE));
+    }
+    return slides;
+  }, [filteredProducts]);
+
+  const safeActiveSlide = Math.min(
+    activeSlide,
+    Math.max(0, productSlides.length - 1),
+  );
+
+  function resetToFirstSlide() {
+    setActiveSlide(0);
+    carouselApi?.scrollTo(0, true);
+  }
+
   function handleSelectProduct(product: ProductItem) {
     const result = addItem(product);
     if (!result.added && result.reason) {
@@ -114,13 +158,13 @@ export function PosView() {
       <div className="no-print">
         <PageHeader
           title="Point of Sale"
-          description="Select cookies, cheesecakes, or puddings for counter checkout. Press / to search or F9 to checkout."
+          description="Choose items below to add them to the order and check out."
         />
       </div>
 
       <div className="no-print grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
-        {/* Left: Search, Category Pills & Product Grid */}
-        <section aria-label="Cookie shop menu" className="space-y-4">
+        {/* Left: Search, Category Pills & Swipeable Product Carousel */}
+        <section aria-label="Cookie shop menu" className="min-w-0 space-y-4">
           <div className="space-y-3">
             <div className="relative">
               <Search
@@ -131,8 +175,11 @@ export function PosView() {
                 ref={searchInputRef}
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search cookies, cheesecakes, puddings, or SKU… (/)"
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  resetToFirstSlide();
+                }}
+                placeholder="Search menu items..."
                 aria-label="Search POS menu"
                 className="h-11 bg-card pl-10 text-sm"
               />
@@ -147,7 +194,10 @@ export function PosView() {
                 type="button"
                 role="tab"
                 aria-selected={selectedCategoryId === "all"}
-                onClick={() => setSelectedCategoryId("all")}
+                onClick={() => {
+                  setSelectedCategoryId("all");
+                  resetToFirstSlide();
+                }}
                 className={cn(
                   "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
                   selectedCategoryId === "all"
@@ -172,9 +222,10 @@ export function PosView() {
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        onClick={() =>
-                          setSelectedCategoryId(String(category.id))
-                        }
+                        onClick={() => {
+                          setSelectedCategoryId(String(category.id));
+                          resetToFirstSlide();
+                        }}
                         className={cn(
                           "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
                           active
@@ -216,15 +267,59 @@ export function PosView() {
               />
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  quantityInCart={cartQtyByProductId.get(product.id) ?? 0}
-                  onSelect={handleSelectProduct}
-                />
-              ))}
+            <div className="space-y-3">
+              <Carousel
+                setApi={setCarouselApi}
+                opts={{ align: "start" }}
+                className="w-full"
+              >
+                <CarouselContent>
+                  {productSlides.map((slideItems, slideIndex) => (
+                    <CarouselItem key={slideIndex} className="basis-full">
+                      <div className="grid gap-3 p-0.5 sm:grid-cols-2 xl:grid-cols-3">
+                        {slideItems.map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            quantityInCart={
+                              cartQtyByProductId.get(product.id) ?? 0
+                            }
+                            onSelect={handleSelectProduct}
+                          />
+                        ))}
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </Carousel>
+
+              {productSlides.length > 1 ? (
+                <div
+                  className="flex items-center justify-center gap-2 pt-1"
+                  role="tablist"
+                  aria-label="POS menu pages"
+                >
+                  {productSlides.map((_, index) => {
+                    const isActive = index === safeActiveSlide;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Go to page ${index + 1} of ${productSlides.length}`}
+                        onClick={() => carouselApi?.scrollTo(index)}
+                        className={cn(
+                          "h-2 cursor-pointer rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          isActive
+                            ? "w-7 bg-primary"
+                            : "w-2 bg-border hover:bg-accent",
+                        )}
+                      />
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           )}
         </section>
