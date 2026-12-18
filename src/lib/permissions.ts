@@ -47,8 +47,6 @@ export function isPermissionKey(value: string): value is PermissionKey {
 export const SYSTEM_ROLES = {
   SUPERADMIN: "superadmin",
   ADMIN: "admin",
-  CASHIER: "cashier",
-  INVENTORY_CLERK: "inventory_clerk",
 } as const;
 
 export type SystemRoleName = (typeof SYSTEM_ROLES)[keyof typeof SYSTEM_ROLES];

@@ -133,28 +133,6 @@ const ROLE_DEFINITIONS: readonly {
       PERMISSIONS.REPORTS_VIEW,
     ],
   },
-  {
-    name: SYSTEM_ROLES.CASHIER,
-    displayName: "Cashier",
-    description: "Counter POS checkout, receipts, and order lookup",
-    permissions: [
-      PERMISSIONS.PRODUCTS_VIEW,
-      PERMISSIONS.ORDERS_VIEW,
-      PERMISSIONS.ORDERS_CREATE,
-    ],
-  },
-  {
-    name: SYSTEM_ROLES.INVENTORY_CLERK,
-    displayName: "Inventory Clerk",
-    description: "Product catalog maintenance, stock restocks, and stock reports",
-    permissions: [
-      PERMISSIONS.PRODUCTS_VIEW,
-      PERMISSIONS.PRODUCTS_CREATE,
-      PERMISSIONS.PRODUCTS_UPDATE,
-      PERMISSIONS.PRODUCTS_ADJUST_STOCK,
-      PERMISSIONS.REPORTS_VIEW,
-    ],
-  },
 ];
 
 interface SuperadminSeedConfig {
