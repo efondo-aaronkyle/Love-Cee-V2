@@ -102,7 +102,7 @@ export function DataTable<TData extends RowData>({
   isLoading = false,
   errorMessage = null,
   onRetry,
-  pageSize = 10,
+  pageSize = 15,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your filters or create a new record.",
   emptyIcon,

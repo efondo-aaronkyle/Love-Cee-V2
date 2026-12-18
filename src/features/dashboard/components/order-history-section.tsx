@@ -79,7 +79,7 @@ export function OrderHistorySection({
     from: dateRange.from,
     to: dateRange.to,
     page,
-    pageSize: 10,
+    pageSize: 15,
   });
 
   const items = ordersQuery.data?.items ?? [];

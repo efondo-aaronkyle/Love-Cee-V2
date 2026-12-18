@@ -389,7 +389,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
             : null
         }
         onRetry={() => productsQuery.refetch()}
-        pageSize={10}
+        pageSize={15}
         emptyTitle="No products match your filters"
         emptyDescription="Adjust your search query or filter criteria, or add a new item to the menu catalog."
         emptyIcon={<Boxes className="size-4" />}
@@ -430,6 +430,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         title={`Archive ${archivingProduct?.name ?? "product"}?`}
         description="This hides the product from POS checkout while keeping all historical orders, receipts, and stock movement records intact. You can re-activate it anytime from the Archived view."
         confirmLabel="Archive Product"
+        icon={Archive}
         isPending={archiveMutation.isPending}
         onConfirm={handleConfirmArchive}
       />
