@@ -235,7 +235,6 @@ export function UsersView({
         <StatCard
           label="Active Accounts"
           value={summary?.activeUsers ?? 0}
-          tone="positive"
           icon={<UserCheck className="size-4" />}
           isLoading={usersQuery.isLoading}
         />

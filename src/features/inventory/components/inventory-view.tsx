@@ -292,9 +292,6 @@ export function InventoryView({ permissions }: InventoryViewProps) {
           label="Low Stock"
           value={summary?.lowStockCount ?? 0}
           hint="At or below alert threshold"
-          tone={
-            summary && summary.lowStockCount > 0 ? "warning" : "positive"
-          }
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
@@ -302,9 +299,6 @@ export function InventoryView({ permissions }: InventoryViewProps) {
           label="Out of Stock"
           value={summary?.outOfStockCount ?? 0}
           hint="Unavailable for POS checkout"
-          tone={
-            summary && summary.outOfStockCount > 0 ? "danger" : "default"
-          }
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
         />

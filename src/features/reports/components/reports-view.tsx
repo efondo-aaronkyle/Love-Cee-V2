@@ -437,11 +437,6 @@ export function ReportsView() {
             <StatCard
               label="Voided Orders"
               value={salesQuery.data?.summary.voidedOrders ?? 0}
-              tone={
-                salesQuery.data && salesQuery.data.summary.voidedOrders > 0
-                  ? "warning"
-                  : "default"
-              }
               hint="Excluded from sales total"
               isLoading={salesQuery.isLoading}
             />
@@ -463,7 +458,7 @@ export function ReportsView() {
 
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
-                Payment Method Mix
+                Payment Method
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
                 <RankedListSkeleton rows={3} showRank={false} />
@@ -667,24 +662,12 @@ export function ReportsView() {
             <StatCard
               label="Low-Stock Items"
               value={inventoryQuery.data?.summary.lowStockCount ?? 0}
-              tone={
-                inventoryQuery.data &&
-                inventoryQuery.data.summary.lowStockCount > 0
-                  ? "warning"
-                  : "positive"
-              }
               hint="At or below alert threshold"
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Out-of-Stock Items"
               value={inventoryQuery.data?.summary.outOfStockCount ?? 0}
-              tone={
-                inventoryQuery.data &&
-                inventoryQuery.data.summary.outOfStockCount > 0
-                  ? "danger"
-                  : "default"
-              }
               hint="Needs immediate restock"
               isLoading={inventoryQuery.isLoading}
             />

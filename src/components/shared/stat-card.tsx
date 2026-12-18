@@ -6,24 +6,15 @@ interface StatCardProps {
   label: string;
   value: string | number;
   hint?: string;
-  tone?: "default" | "warning" | "danger" | "positive";
   icon?: ReactNode;
   isLoading?: boolean;
   className?: string;
 }
 
-const VALUE_TONE_CLASSES: Record<NonNullable<StatCardProps["tone"]>, string> = {
-  default: "text-foreground",
-  positive: "text-status-healthy",
-  warning: "text-status-low",
-  danger: "text-status-out",
-};
-
 export function StatCard({
   label,
   value,
   hint,
-  tone = "default",
   icon,
   isLoading = false,
   className,
@@ -53,12 +44,7 @@ export function StatCard({
         </div>
       ) : (
         <div className="space-y-0.5">
-          <p
-            className={cn(
-              "font-heading text-2xl font-semibold tracking-tight tabular-nums",
-              VALUE_TONE_CLASSES[tone],
-            )}
-          >
+          <p className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {value}
           </p>
           {hint ? (
