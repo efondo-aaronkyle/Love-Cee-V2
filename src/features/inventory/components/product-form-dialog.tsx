@@ -19,6 +19,7 @@ import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -182,7 +183,8 @@ export function ProductFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+          <DialogBody className="space-y-4 py-0.5">
           {formError ? (
             <div
               role="alert"
@@ -347,6 +349,7 @@ export function ProductFormDialog({
               />
             </div>
           ) : null}
+          </DialogBody>
 
           <DialogFooter>
             <Button

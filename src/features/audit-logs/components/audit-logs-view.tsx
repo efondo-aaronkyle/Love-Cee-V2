@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -365,7 +366,7 @@ export function AuditLogsView() {
             <DialogDescription>{inspecting?.summary}</DialogDescription>
           </DialogHeader>
           {inspecting ? (
-            <div className="space-y-3 text-xs">
+            <DialogBody className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-secondary/40 p-3">
                 <div>
                   <span className="text-muted-foreground">Actor:</span>{" "}
@@ -388,10 +389,10 @@ export function AuditLogsView() {
                   <span className="font-mono">{inspecting.action}</span>
                 </div>
               </div>
-              <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
+              <pre className="no-scrollbar max-h-72 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
                 {JSON.stringify(inspecting.metadata, null, 2)}
               </pre>
-            </div>
+            </DialogBody>
           ) : null}
         </DialogContent>
       </Dialog>

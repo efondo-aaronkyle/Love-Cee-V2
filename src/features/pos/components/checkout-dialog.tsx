@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Globe, Loader2, Smartphone, Store } from "lucide-react";
+import {
+  Banknote,
+  CheckCircle2,
+  Globe,
+  Loader2,
+  Smartphone,
+  Store,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useCheckoutOrder } from "@/features/pos/hooks/use-pos";
 import {
@@ -19,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -26,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
@@ -196,8 +205,9 @@ function CheckoutFormBody({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {errorMessage ? (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <DialogBody className="space-y-4 py-0.5">
+        {errorMessage ? (
         <div
           role="alert"
           className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
@@ -475,6 +485,7 @@ function CheckoutFormBody({
           </div>
         ) : null}
       </div>
+      </DialogBody>
 
       <DialogFooter>
         <Button
@@ -482,23 +493,24 @@ function CheckoutFormBody({
           variant="outline"
           disabled={checkoutMutation.isPending}
           onClick={onClose}
+          className="h-11 w-full px-5 sm:flex-1"
         >
           Cancel
         </Button>
-        <Button
+        <InteractiveHoverButton
           type="submit"
           disabled={!canSubmit}
-          className="h-11 bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover"
+          icon={
+            checkoutMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="size-4" />
+            )
+          }
+          className="h-11 w-full px-5 sm:flex-1"
         >
-          {checkoutMutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Processing…
-            </>
-          ) : (
-            `Confirm Payment (${formatMoney(summary.totalCents)})`
-          )}
-        </Button>
+          {checkoutMutation.isPending ? "Processing…" : "Confirm Payment"}
+        </InteractiveHoverButton>
       </DialogFooter>
     </form>
   );
@@ -511,7 +523,7 @@ export function CheckoutDialog({
 }: CheckoutDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">
             Complete Counter Checkout

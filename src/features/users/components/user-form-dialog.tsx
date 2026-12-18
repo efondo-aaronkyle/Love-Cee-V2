@@ -14,6 +14,7 @@ import { SYSTEM_ROLES } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -132,7 +133,8 @@ function UserFormBody({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <DialogBody className="space-y-4 py-0.5">
       {errorMessage ? (
         <div
           role="alert"
@@ -236,6 +238,7 @@ function UserFormBody({
           />
         </div>
       ) : null}
+      </DialogBody>
 
       <DialogFooter>
         <Button

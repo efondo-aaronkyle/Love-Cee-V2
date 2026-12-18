@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -84,12 +85,15 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
         </DialogHeader>
 
         {/* Printable Thermal Receipt Sheet */}
-        <div
-          className={cn(
-            "mx-auto w-full rounded-lg border border-dashed border-border bg-white p-5 font-mono text-xs text-[#261815] tabular-nums",
-            paperWidth === "80mm" ? "receipt-print-80mm" : "receipt-print-58mm max-w-[260px]",
-          )}
-        >
+        <DialogBody className="py-0.5 print:mx-0 print:max-h-none print:overflow-visible print:px-0">
+          <div
+            className={cn(
+              "mx-auto w-full rounded-lg border border-dashed border-border bg-white p-5 font-mono text-xs text-[#261815] tabular-nums",
+              paperWidth === "80mm"
+                ? "receipt-print-80mm"
+                : "receipt-print-58mm max-w-[260px]",
+            )}
+          >
           <div className="space-y-0.5 text-center">
             <p className="font-heading text-lg font-bold tracking-tight text-[#9d1a1f]">
               Love Cee
@@ -189,7 +193,8 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             <p>Thank you for supporting Love Cee!</p>
             <p>Baked fresh daily.</p>
           </div>
-        </div>
+          </div>
+        </DialogBody>
 
         <DialogFooter className="no-print">
           <Button
