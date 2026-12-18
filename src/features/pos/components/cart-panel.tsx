@@ -6,6 +6,7 @@ import { computeCartSummary } from "@/features/pos/schemas";
 import { useCartStore } from "@/features/pos/store/cart-store";
 import { formatMoney, multiplyMinorUnits } from "@/lib/money";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
 interface CartPanelProps {
@@ -62,8 +63,9 @@ export function CartPanel({ onOpenCheckout }: CartPanelProps) {
       </div>
 
       {/* Cart Items */}
-      <div className="flex-1 overflow-y-auto px-4 py-3">
-        {items.length === 0 ? (
+      <ScrollArea className="max-h-[380px] min-h-0 flex-1 lg:max-h-none">
+        <div className="py-3 pr-4 pl-4">
+          {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2.5 py-10 text-center">
             <IconStack aria-hidden="true" className="h-20 w-18">
               <ShoppingBag className="size-4" />
@@ -73,7 +75,7 @@ export function CartPanel({ onOpenCheckout }: CartPanelProps) {
                 Order is empty
               </p>
               <p className="max-w-52 text-xs text-muted-foreground">
-                Tap any menu item from the counter grid to start an order.
+                Select an item from the menu to start an order.
               </p>
             </div>
           </div>
@@ -141,9 +143,10 @@ export function CartPanel({ onOpenCheckout }: CartPanelProps) {
                 </li>
               );
             })}
-          </ul>
-        )}
-      </div>
+            </ul>
+          )}
+        </div>
+      </ScrollArea>
 
       {/* Totals & Primary CTA */}
       <div className="border-t border-border bg-card p-4">
