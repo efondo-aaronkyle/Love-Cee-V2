@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useDeactivateUser,
   useRolesCatalog,
@@ -114,6 +115,7 @@ export function UsersView({
       {
         accessorKey: "roleDisplayName",
         header: "Role",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <Badge className="bg-accent text-xs font-medium text-accent-foreground hover:bg-accent">
             {row.original.roleDisplayName}
@@ -123,6 +125,7 @@ export function UsersView({
       {
         accessorKey: "isActive",
         header: "Status",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => (
           <StatusBadge
@@ -133,6 +136,7 @@ export function UsersView({
       {
         accessorKey: "lastLoginAt",
         header: "Last Sign In",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {row.original.lastLoginAt
@@ -143,7 +147,8 @@ export function UsersView({
       },
       {
         id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
+        header: "Actions",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => {
           const staff = row.original;
@@ -152,7 +157,7 @@ export function UsersView({
           const isSelf = staff.id === currentUserId;
 
           return (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-center gap-1.5">
               {canUpdate && !lockedSuperadmin ? (
                 <Button
                   type="button"
@@ -160,7 +165,9 @@ export function UsersView({
                   size="icon-sm"
                   className="size-9"
                   aria-label={`Edit ${staff.fullName}`}
+                  title="Edit staff"
                   onClick={() => {
+                    trackEntityView("user", staff.id);
                     setEditingUser(staff);
                     setFormOpen(true);
                   }}
@@ -179,6 +186,7 @@ export function UsersView({
                   size="icon-sm"
                   className="size-9 text-muted-foreground hover:text-destructive"
                   aria-label={`Deactivate ${staff.fullName}`}
+                  title="Deactivate staff"
                   onClick={() => setDeactivatingUser(staff)}
                 >
                   <UserX className="size-4" aria-hidden="true" />

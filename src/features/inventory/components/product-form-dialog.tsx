@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SkuFormatHint } from "./sku-format-hint";
 import { Textarea } from "@/components/ui/textarea";
 
 interface ProductFormDialogProps {
@@ -157,9 +158,16 @@ export function ProductFormDialog({
     }
   }
 
-  const selectedCategoryLabel =
-    categories.find((c) => String(c.id) === selectedCategoryId)?.name ??
-    "Select category";
+  const selectedCategory = categories.find(
+    (c) => String(c.id) === selectedCategoryId,
+  );
+  const selectedCategoryLabel = selectedCategory?.name ?? "Select category";
+  const skuPlaceholder =
+    selectedCategory?.slug === "cheesecakes"
+      ? "LC-CC-004"
+      : selectedCategory?.slug === "puddings"
+        ? "LC-PD-003"
+        : "LC-CK-006";
 
   return (
     <Dialog
@@ -194,51 +202,54 @@ export function ProductFormDialog({
             </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="product-sku">SKU</Label>
-              <Input
-                id="product-sku"
-                placeholder="LC-CK-006"
-                className="h-10 bg-background font-mono uppercase"
-                aria-invalid={Boolean(errors.sku)}
-                {...register("sku")}
-              />
-              {errors.sku ? (
-                <p className="text-xs text-destructive">{errors.sku.message}</p>
-              ) : null}
-            </div>
+          <div className="space-y-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="product-sku">SKU</Label>
+                <Input
+                  id="product-sku"
+                  placeholder={skuPlaceholder}
+                  className="h-10 bg-background font-mono uppercase"
+                  aria-invalid={Boolean(errors.sku)}
+                  {...register("sku")}
+                />
+                {errors.sku ? (
+                  <p className="text-xs text-destructive">{errors.sku.message}</p>
+                ) : null}
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="product-category">Category</Label>
-              <Select
-                value={selectedCategoryId}
-                onValueChange={(value) => {
-                  if (value) {
-                    setValue("categoryId", value, { shouldValidate: true });
-                  }
-                }}
-              >
-                <SelectTrigger
-                  id="product-category"
-                  className="h-10 w-full bg-background"
+              <div className="space-y-1.5">
+                <Label htmlFor="product-category">Category</Label>
+                <Select
+                  value={selectedCategoryId}
+                  onValueChange={(value) => {
+                    if (value) {
+                      setValue("categoryId", value, { shouldValidate: true });
+                    }
+                  }}
                 >
-                  <SelectValue>{selectedCategoryLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={String(cat.id)}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.categoryId ? (
-                <p className="text-xs text-destructive">
-                  {errors.categoryId.message}
-                </p>
-              ) : null}
+                  <SelectTrigger
+                    id="product-category"
+                    className="h-10 w-full bg-background"
+                  >
+                    <SelectValue>{selectedCategoryLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={String(cat.id)}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.categoryId ? (
+                  <p className="text-xs text-destructive">
+                    {errors.categoryId.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
+            <SkuFormatHint className="text-[11px]" />
           </div>
 
           <div className="space-y-1.5">

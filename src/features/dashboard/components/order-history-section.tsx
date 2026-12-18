@@ -5,6 +5,7 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   ReceiptText,
   Search,
 } from "lucide-react";
@@ -209,22 +210,22 @@ export function OrderHistorySection({
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Receipt
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Date &amp; Time
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Cashier / Order Type
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Payment
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Total
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Status
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -240,27 +241,27 @@ export function OrderHistorySection({
                           <Skeleton className="h-3 w-14" />
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Skeleton className="h-3.5 w-28" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-28" />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-4 py-3 text-center">
                         <div className="space-y-1.5">
-                          <Skeleton className="h-3.5 w-28" />
-                          <Skeleton className="h-3 w-20" />
+                          <Skeleton className="mx-auto h-3.5 w-28" />
+                          <Skeleton className="mx-auto h-3 w-20" />
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Skeleton className="h-5 w-14 rounded-full" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-5 w-14 rounded-full" />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Skeleton className="h-4 w-20" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-4 w-20" />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Skeleton className="h-5 w-20 rounded-full" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-5 w-20 rounded-full" />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex justify-end gap-1.5">
-                          <Skeleton className="h-8 w-20 rounded-md" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex justify-center gap-1.5">
+                          <Skeleton className="size-9 rounded-md" />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -290,10 +291,10 @@ export function OrderHistorySection({
                           {order.itemCount === 1 ? "unit" : "units"}
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="px-4 py-3 text-center font-mono text-xs text-muted-foreground tabular-nums">
                         {formatShopDateTime(order.createdAt)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-sm">
+                      <TableCell className="px-4 py-3 text-center text-sm">
                         <p className="font-medium text-foreground">
                           {order.cashierName}
                         </p>
@@ -303,43 +304,52 @@ export function OrderHistorySection({
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-xs font-medium capitalize text-foreground">
+                      <TableCell className="px-4 py-3 text-center text-xs font-medium capitalize text-foreground">
                         {order.paymentMethod === "gcash"
                           ? "GCash"
                           : order.paymentMethod}
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-sm font-semibold text-foreground tabular-nums">
+                      <TableCell className="px-4 py-3 text-center font-mono text-sm font-semibold text-foreground tabular-nums">
                         {formatMoney(order.totalCents)}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-4 py-3 text-center">
                         <StatusBadge status={order.status} />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon-sm"
                             disabled={loadingReceiptId === order.id}
+                            aria-label={`View receipt ${order.receiptNumber}`}
+                            title="View receipt"
                             onClick={() => handleViewReceipt(order.id)}
-                            className="h-9 gap-1.5 bg-background px-2.5 text-xs"
+                            className="size-9"
                           >
-                            <ReceiptText
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                            Receipt
+                            {loadingReceiptId === order.id ? (
+                              <Loader2
+                                className="size-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ReceiptText
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                            )}
                           </Button>
                           {canVoid && order.status === "completed" ? (
                             <Button
                               type="button"
                               variant="ghost"
-                              size="sm"
+                              size="icon-sm"
+                              aria-label={`Void order ${order.receiptNumber}`}
+                              title="Void order"
                               onClick={() => setVoidingOrder(order)}
-                              className="h-9 gap-1 px-2.5 text-xs text-muted-foreground hover:text-destructive"
+                              className="size-9 text-muted-foreground hover:text-destructive"
                             >
-                              <Ban className="size-3.5" aria-hidden="true" />
-                              Void
+                              <Ban className="size-4" aria-hidden="true" />
                             </Button>
                           ) : null}
                         </div>

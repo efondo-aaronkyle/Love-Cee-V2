@@ -33,7 +33,9 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
     ).toBeVisible({ timeout: 10_000 });
 
     // 3. Restock +10 -> flips to In Stock (12 / 5)
-    await row.getByRole("button", { name: /^Stock$/i }).click();
+    await row
+      .getByRole("button", { name: new RegExp(`Adjust stock for ${name}`) })
+      .click();
     await page
       .getByLabel(/Reason \/ Movement Note/i)
       .fill("Playwright restock test");

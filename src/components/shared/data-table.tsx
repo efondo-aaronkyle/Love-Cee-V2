@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "./empty-state";
 import { ErrorState } from "./error-state";
+import { cn } from "@/lib/utils";
 
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
@@ -41,10 +42,36 @@ export const dataTableFeatures = tableFeatures({
 });
 
 export type DataTableFeatures = typeof dataTableFeatures;
+export type DataTableAlign = "left" | "center" | "right";
+export interface DataTableColumnMeta {
+  align?: DataTableAlign;
+}
 export type DataTableColumnDef<TData extends RowData> = ColumnDef<
   DataTableFeatures,
   TData
->;
+> & {
+  meta?: DataTableColumnMeta;
+};
+
+function getAlignClass(meta: unknown): string {
+  if (
+    meta &&
+    typeof meta === "object" &&
+    "align" in meta &&
+    meta.align === "center"
+  ) {
+    return "text-center";
+  }
+  if (
+    meta &&
+    typeof meta === "object" &&
+    "align" in meta &&
+    meta.align === "right"
+  ) {
+    return "text-right";
+  }
+  return "text-left";
+}
 
 interface DataTableProps<TData extends RowData> {
   columns: DataTableColumnDef<TData>[];
@@ -128,7 +155,10 @@ export function DataTable<TData extends RowData>({
                   return (
                     <TableHead
                       key={header.id}
-                      className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                      className={cn(
+                        "h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+                        getAlignClass(header.column.columnDef.meta),
+                      )}
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
@@ -159,16 +189,26 @@ export function DataTable<TData extends RowData>({
             {isLoading ? (
               Array.from({ length: skeletonRows }).map((_, rowIdx) => (
                 <TableRow key={`skeleton-${rowIdx}`}>
-                  {columns.map((_col, colIdx) => (
-                    <TableCell
-                      key={`skeleton-${rowIdx}-${colIdx}`}
-                      className="px-4 py-3.5"
-                    >
-                      <Skeleton
-                        className={`h-4 w-full ${SKELETON_COL_WIDTHS[colIdx % SKELETON_COL_WIDTHS.length]}`}
-                      />
-                    </TableCell>
-                  ))}
+                  {columns.map((col, colIdx) => {
+                    const alignClass = getAlignClass(col.meta);
+                    return (
+                      <TableCell
+                        key={`skeleton-${rowIdx}-${colIdx}`}
+                        className={cn("px-4 py-3.5", alignClass)}
+                      >
+                        <Skeleton
+                          className={cn(
+                            "h-4 w-full",
+                            SKELETON_COL_WIDTHS[
+                              colIdx % SKELETON_COL_WIDTHS.length
+                            ],
+                            alignClass === "text-center" && "mx-auto",
+                            alignClass === "text-right" && "ml-auto",
+                          )}
+                        />
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             ) : rows.length === 0 ? (
@@ -189,7 +229,13 @@ export function DataTable<TData extends RowData>({
                   className="border-b border-border/70 transition-colors hover:bg-secondary/35"
                 >
                   {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id} className="px-4 py-3 text-sm">
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        "px-4 py-3 text-sm",
+                        getAlignClass(cell.column.columnDef.meta),
+                      )}
+                    >
                       <table.FlexRender cell={cell} />
                     </TableCell>
                   ))}

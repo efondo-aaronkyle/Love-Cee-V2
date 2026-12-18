@@ -103,6 +103,7 @@ export function ReportsView() {
       {
         accessorKey: "orderCount",
         header: "Completed Orders",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.orderCount}
@@ -112,6 +113,7 @@ export function ReportsView() {
       {
         accessorKey: "unitsSold",
         header: "Units Sold",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.unitsSold}
@@ -121,6 +123,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueCents",
         header: "Revenue",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.revenueCents)}
@@ -154,6 +157,7 @@ export function ReportsView() {
       {
         accessorKey: "unitsSold",
         header: "Units Sold",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.unitsSold}
@@ -163,6 +167,7 @@ export function ReportsView() {
       {
         accessorKey: "orderCount",
         header: "Orders",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.orderCount}
@@ -172,6 +177,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueCents",
         header: "Gross Revenue",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.revenueCents)}
@@ -181,6 +187,7 @@ export function ReportsView() {
       {
         accessorKey: "revenueSharePercent",
         header: "Share",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {row.original.revenueSharePercent.toFixed(1)}%
@@ -217,6 +224,7 @@ export function ReportsView() {
       {
         accessorKey: "priceCents",
         header: "Unit Price",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {formatMoney(row.original.priceCents)}
@@ -226,6 +234,7 @@ export function ReportsView() {
       {
         accessorKey: "stockQuantity",
         header: "Stock / Min",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             <strong className="font-semibold">
@@ -240,6 +249,7 @@ export function ReportsView() {
       {
         accessorKey: "valuationCents",
         header: "Retail Value",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
             {formatMoney(row.original.valuationCents)}
@@ -249,6 +259,7 @@ export function ReportsView() {
       {
         accessorKey: "status",
         header: "Status",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },

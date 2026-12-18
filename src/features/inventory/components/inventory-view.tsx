@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useArchiveProduct,
   useCategories,
@@ -50,6 +51,7 @@ import {
 } from "@/lib/permissions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
+import { SkuFormatHint } from "./sku-format-hint";
 
 const STATUS_FILTER_OPTIONS: readonly {
   value: ProductStatusFilter;
@@ -105,6 +107,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
   }
 
   function openEditDialog(product: ProductItem) {
+    trackEntityView("product", product.id);
     setEditingProduct(product);
     setFormOpen(true);
   }
@@ -150,6 +153,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
       {
         accessorKey: "priceCents",
         header: "Price",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-sm font-medium text-foreground tabular-nums">
             {formatMoney(row.original.priceCents)}
@@ -159,6 +163,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
       {
         accessorKey: "stockQuantity",
         header: "Stock / Min",
+        meta: { align: "center" },
         cell: ({ row }) => (
           <div className="font-mono text-sm tabular-nums">
             <span className="font-semibold text-foreground">
@@ -174,27 +179,33 @@ export function InventoryView({ permissions }: InventoryViewProps) {
       {
         accessorKey: "status",
         header: "Status",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },
       {
         id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
+        header: "Actions",
+        meta: { align: "center" },
         enableSorting: false,
         cell: ({ row }) => {
           const item = row.original;
           return (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-center gap-1.5">
               {canAdjustStock ? (
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-9 gap-1.5 bg-background px-2.5 text-xs"
-                  onClick={() => setAdjustingProduct(item)}
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-9"
+                  aria-label={`Adjust stock for ${item.name}`}
+                  title="Adjust stock"
+                  onClick={() => {
+                    trackEntityView("product", item.id);
+                    setAdjustingProduct(item);
+                  }}
                 >
-                  <PackagePlus className="size-3.5" aria-hidden="true" />
-                  <span>Stock</span>
+                  <PackagePlus className="size-4" aria-hidden="true" />
                 </Button>
               ) : null}
 
@@ -205,6 +216,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
                   size="icon-sm"
                   className="size-9"
                   aria-label={`Edit ${item.name}`}
+                  title="Edit product"
                   onClick={() => openEditDialog(item)}
                 >
                   <Pencil className="size-4" aria-hidden="true" />
@@ -218,6 +230,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
                   size="icon-sm"
                   className="size-9 text-muted-foreground hover:text-destructive"
                   aria-label={`Archive ${item.name}`}
+                  title="Archive product"
                   onClick={() => setArchivingProduct(item)}
                 >
                   <Archive className="size-4" aria-hidden="true" />
@@ -306,65 +319,69 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         />
       </section>
 
-      {/* Filter Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by product name or SKU…"
-            aria-label="Search inventory products"
-            className="h-11 bg-card pl-9"
-          />
+      {/* Filter Bar & SKU Guide */}
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by product name or SKU…"
+              aria-label="Search inventory products"
+              className="h-11 bg-card pl-9"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={categoryId}
+              onValueChange={(value) => setCategoryId(value ?? "all")}
+            >
+              <SelectTrigger
+                aria-label="Filter by category"
+                className="h-11 min-w-40 bg-card"
+              >
+                <SelectValue>{selectedCategoryLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.id} value={String(cat.id)}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                if (value) setStatus(value as ProductStatusFilter);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by stock status"
+                className="h-11 min-w-36 bg-card"
+              >
+                <SelectValue>{selectedStatusLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={categoryId}
-            onValueChange={(value) => setCategoryId(value ?? "all")}
-          >
-            <SelectTrigger
-              aria-label="Filter by category"
-              className="h-11 min-w-40 bg-card"
-            >
-              <SelectValue>{selectedCategoryLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={String(cat.id)}>
-                  {cat.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              if (value) setStatus(value as ProductStatusFilter);
-            }}
-          >
-            <SelectTrigger
-              aria-label="Filter by stock status"
-              className="h-11 min-w-36 bg-card"
-            >
-              <SelectValue>{selectedStatusLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_FILTER_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <SkuFormatHint className="px-0.5" />
       </div>
 
       {/* Product Catalog DataTable */}
