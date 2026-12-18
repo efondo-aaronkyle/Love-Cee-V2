@@ -2,7 +2,7 @@
 
 import { getTodayBusinessDate, shiftBusinessDate } from "@/lib/date-range";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "./date-picker";
 
 export interface DateRangeValue {
   from: string;
@@ -81,22 +81,18 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
       </div>
 
       <div className="flex items-center gap-1.5">
-        <Input
-          type="date"
-          aria-label="Start date"
+        <DatePicker
+          ariaLabel="Start date"
           value={value.from}
-          onChange={(event) =>
-            onChange({ ...value, from: event.target.value })
-          }
-          className="h-11 w-38 bg-card font-mono text-xs tabular-nums"
+          onChange={(from) => onChange({ ...value, from })}
+          align="start"
         />
         <span className="text-xs text-muted-foreground">to</span>
-        <Input
-          type="date"
-          aria-label="End date"
+        <DatePicker
+          ariaLabel="End date"
           value={value.to}
-          onChange={(event) => onChange({ ...value, to: event.target.value })}
-          className="h-11 w-38 bg-card font-mono text-xs tabular-nums"
+          onChange={(to) => onChange({ ...value, to })}
+          align="end"
         />
       </div>
     </div>
