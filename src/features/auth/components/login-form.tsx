@@ -140,7 +140,7 @@ export function LoginForm({ className, nextPath, ...props }: LoginFormProps) {
                   type="text"
                   autoComplete="username"
                   autoFocus
-                  placeholder="e.g. superadmin"
+                  placeholder="Enter your username or email"
                   className="h-11 bg-popover"
                   aria-invalid={Boolean(errors.identifier)}
                   {...register("identifier")}

@@ -120,23 +120,17 @@ const ROLE_DEFINITIONS: readonly {
     name: SYSTEM_ROLES.ADMIN,
     displayName: "Store Admin",
     description:
-      "Full store operations, inventory, analytics, reports, audit logs, and staff management",
+      "Least-privilege store operations: POS counter, inventory restocks, order voids, dashboard, and reports (no user, role, or audit administration)",
     permissions: [
       PERMISSIONS.PRODUCTS_VIEW,
       PERMISSIONS.PRODUCTS_CREATE,
       PERMISSIONS.PRODUCTS_UPDATE,
-      PERMISSIONS.PRODUCTS_DELETE,
       PERMISSIONS.PRODUCTS_ADJUST_STOCK,
       PERMISSIONS.ORDERS_VIEW,
       PERMISSIONS.ORDERS_CREATE,
       PERMISSIONS.ORDERS_VOID,
       PERMISSIONS.DASHBOARD_VIEW,
       PERMISSIONS.REPORTS_VIEW,
-      PERMISSIONS.AUDIT_LOGS_VIEW,
-      PERMISSIONS.USERS_VIEW,
-      PERMISSIONS.USERS_CREATE,
-      PERMISSIONS.USERS_UPDATE,
-      PERMISSIONS.ROLES_VIEW,
     ],
   },
   {
@@ -163,28 +157,53 @@ const ROLE_DEFINITIONS: readonly {
   },
 ];
 
-const SEED_USERS: readonly {
+interface SuperadminSeedConfig {
+  fullName: string;
   username: string;
   email: string;
-  fullName: string;
   password: string;
-  roleName: SystemRoleName;
-}[] = [
-  {
-    username: "superadmin",
-    email: "superadmin@lovecee.local",
-    fullName: "Love Cee Owner",
-    password: process.env.SEED_SUPERADMIN_PASSWORD ?? "SuperAdmin123!",
-    roleName: SYSTEM_ROLES.SUPERADMIN,
-  },
-  {
-    username: "admin",
-    email: "admin@lovecee.local",
-    fullName: "Love Cee Store Manager",
-    password: process.env.SEED_ADMIN_PASSWORD ?? "Admin123!",
-    roleName: SYSTEM_ROLES.ADMIN,
-  },
-];
+}
+
+function hasAllSuperadminSeedEnv(): boolean {
+  return Boolean(
+    process.env.SEED_SUPERADMIN_FULL_NAME?.trim() &&
+      process.env.SEED_SUPERADMIN_USERNAME?.trim() &&
+      process.env.SEED_SUPERADMIN_EMAIL?.trim() &&
+      process.env.SEED_SUPERADMIN_PASSWORD,
+  );
+}
+
+/**
+ * Reads initial Super Admin credentials exclusively from environment variables
+ * so no real or fallback credentials ever exist in source control.
+ */
+function readSuperadminSeedFromEnv(): SuperadminSeedConfig {
+  const fullName = process.env.SEED_SUPERADMIN_FULL_NAME?.trim() ?? "";
+  const username =
+    process.env.SEED_SUPERADMIN_USERNAME?.trim().toLowerCase() ?? "";
+  const email = process.env.SEED_SUPERADMIN_EMAIL?.trim().toLowerCase() ?? "";
+  const password = process.env.SEED_SUPERADMIN_PASSWORD ?? "";
+
+  const missing: string[] = [];
+  if (!fullName) missing.push("SEED_SUPERADMIN_FULL_NAME");
+  if (!username) missing.push("SEED_SUPERADMIN_USERNAME");
+  if (!email) missing.push("SEED_SUPERADMIN_EMAIL");
+  if (!password) missing.push("SEED_SUPERADMIN_PASSWORD");
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required env var(s) for initial Super Admin bootstrap: ${missing.join(", ")}. Set them in .env.local or .env.`,
+    );
+  }
+
+  if (password.length < 10) {
+    throw new Error(
+      "SEED_SUPERADMIN_PASSWORD must be at least 10 characters long.",
+    );
+  }
+
+  return { fullName, username, email, password };
+}
 
 const SEED_CATEGORIES = [
   { name: "Cookies", slug: "cookies", sortOrder: 1 },
@@ -356,6 +375,11 @@ async function main() {
 
       roleIdByName.set(roleDef.name, roleRow.id);
 
+      // Re-sync system role permissions cleanly so least-privilege changes take effect on re-seed.
+      await db
+        .delete(schema.rolePermissions)
+        .where(eq(schema.rolePermissions.roleId, roleRow.id));
+
       for (const permKey of roleDef.permissions) {
         const permissionId = permissionIdByKey.get(permKey);
         if (!permissionId) continue;
@@ -374,44 +398,56 @@ async function main() {
       }
     }
 
-    // 3. Seed default users (skip password overwrite if user already exists)
-    let superadminUserId: number | null = null;
+    // 3. Seed ONLY the initial Super Admin account from .env (Store Admin & staff are created by Super Admin in the UI)
+    const superadminRoleId = roleIdByName.get(SYSTEM_ROLES.SUPERADMIN);
+    if (!superadminRoleId) {
+      throw new Error("Missing superadmin role");
+    }
 
-    for (const userDef of SEED_USERS) {
-      const roleId = roleIdByName.get(userDef.roleName);
-      if (!roleId) {
-        throw new Error(`Missing role for user ${userDef.username}`);
-      }
+    const [existingSuperadmin] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.roleId, superadminRoleId))
+      .limit(1);
 
-      const [existing] = await db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.username, userDef.username))
-        .limit(1);
+    let superadminUserId: number | null = existingSuperadmin?.id ?? null;
 
-      if (existing) {
-        if (userDef.roleName === SYSTEM_ROLES.SUPERADMIN) {
-          superadminUserId = existing.id;
-        }
-        continue;
-      }
-
-      const passwordHash = await bcrypt.hash(userDef.password, BCRYPT_ROUNDS);
+    if (!superadminUserId) {
+      const superadminConfig = readSuperadminSeedFromEnv();
+      const passwordHash = await bcrypt.hash(
+        superadminConfig.password,
+        BCRYPT_ROUNDS,
+      );
       const [inserted] = await db
         .insert(schema.users)
         .values({
-          roleId,
-          fullName: userDef.fullName,
-          username: userDef.username,
-          email: userDef.email,
+          roleId: superadminRoleId,
+          fullName: superadminConfig.fullName,
+          username: superadminConfig.username,
+          email: superadminConfig.email,
           passwordHash,
           isActive: true,
         })
         .$returningId();
 
-      if (userDef.roleName === SYSTEM_ROLES.SUPERADMIN) {
-        superadminUserId = inserted.id;
-      }
+      superadminUserId = inserted.id;
+    } else if (hasAllSuperadminSeedEnv()) {
+      // Keep the seeded Super Admin synced with .env when bootstrap vars are provided.
+      const superadminConfig = readSuperadminSeedFromEnv();
+      const passwordHash = await bcrypt.hash(
+        superadminConfig.password,
+        BCRYPT_ROUNDS,
+      );
+      await db
+        .update(schema.users)
+        .set({
+          fullName: superadminConfig.fullName,
+          username: superadminConfig.username,
+          email: superadminConfig.email,
+          passwordHash,
+          isActive: true,
+        })
+        .where(eq(schema.users.id, superadminUserId));
     }
 
     // 4. Seed categories
