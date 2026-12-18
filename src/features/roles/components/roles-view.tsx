@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useDeleteRole,
   useRolesAndPermissions,
@@ -356,7 +357,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
                   <li key={role.id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedRoleId(role.id)}
+                      onClick={() => {
+                        trackEntityView("role", role.id);
+                        setSelectedRoleId(role.id);
+                      }}
                       className={cn(
                         "flex w-full flex-col gap-1 px-4 py-3.5 text-left transition-colors",
                         isSelected

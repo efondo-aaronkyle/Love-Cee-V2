@@ -197,7 +197,6 @@ export async function createUser(
       summary: `Created staff account @${input.username} (${targetRole.displayName})`,
       metadata: {
         username: input.username,
-        email: input.email,
         role: targetRole.name,
       },
       ipAddress,

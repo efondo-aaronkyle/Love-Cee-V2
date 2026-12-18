@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuditLogs } from "@/features/audit-logs/hooks/use-audit-logs";
+import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import type { AuditModuleFilter } from "@/features/audit-logs/schemas";
 import type { AuditLogItem } from "@/features/audit-logs/types";
 import { formatShopDateTime } from "@/lib/format";
@@ -58,11 +59,14 @@ import { formatShopDateTime } from "@/lib/format";
 const MODULE_OPTIONS: readonly { value: AuditModuleFilter; label: string }[] = [
   { value: "all", label: "All Modules" },
   { value: "auth", label: "Auth" },
+  { value: "dashboard", label: "Dashboard" },
   { value: "orders", label: "Orders" },
   { value: "products", label: "Products" },
   { value: "inventory", label: "Inventory" },
+  { value: "reports", label: "Reports" },
   { value: "users", label: "Users" },
   { value: "roles", label: "Roles" },
+  { value: "audit_logs", label: "Audit Logs" },
 ];
 
 export function AuditLogsView() {
@@ -205,13 +209,13 @@ export function AuditLogsView() {
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Actor
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Module / Action
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Summary
                   </TableHead>
-                  <TableHead className="h-11 px-4 text-right text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Details
                   </TableHead>
                 </TableRow>
@@ -230,18 +234,18 @@ export function AuditLogsView() {
                           <Skeleton className="h-3 w-16" />
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-2">
                           <Skeleton className="h-5 w-16 rounded-full" />
                           <Skeleton className="h-3.5 w-24" />
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <Skeleton className="h-3.5 w-52" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-52" />
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex justify-end">
-                          <Skeleton className="h-8 w-20 rounded-md" />
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex justify-center">
+                          <Skeleton className="size-9 rounded-md" />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -275,8 +279,8 @@ export function AuditLogsView() {
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
+                      <TableCell className="px-4 py-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <Badge className="bg-accent text-[11px] font-medium text-accent-foreground hover:bg-accent">
                             {log.module}
                           </Badge>
@@ -285,26 +289,29 @@ export function AuditLogsView() {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-md px-4 py-3 text-sm text-foreground">
+                      <TableCell className="max-w-md px-4 py-3 text-center text-sm text-foreground">
                         <p className="truncate">{log.summary}</p>
                         {log.entityId ? (
                           <p className="font-mono text-[11px] text-muted-foreground">
                             Entity #{log.entityId}
-                            {log.ipAddress ? ` · ${log.ipAddress}` : ""}
                           </p>
                         ) : null}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-center">
                         {log.metadata ? (
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setInspecting(log)}
-                            className="h-9 gap-1.5 bg-background px-2.5 text-xs"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Inspect audit event #${log.id}`}
+                            title="Inspect details"
+                            onClick={() => {
+                              trackEntityView("audit_log", log.id);
+                              setInspecting(log);
+                            }}
+                            className="size-9"
                           >
-                            <FileJson className="size-3.5" aria-hidden="true" />
-                            Inspect
+                            <FileJson className="size-4" aria-hidden="true" />
                           </Button>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>

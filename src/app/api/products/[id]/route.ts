@@ -8,6 +8,7 @@ import {
   parsePositiveIntId,
   toErrorResponse,
 } from "@/server/errors/app-error";
+import { recordViewAuditLog } from "@/server/services/audit.service";
 import {
   archiveProduct,
   getProductDetail,
@@ -18,13 +19,26 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   try {
-    await requirePermission(PERMISSIONS.PRODUCTS_VIEW);
+    const actor = await requirePermission(PERMISSIONS.PRODUCTS_VIEW);
     const { id } = await context.params;
     const productId = parsePositiveIntId(id, "product ID");
 
     const data = await getProductDetail(productId);
+    await recordViewAuditLog({
+      userId: actor.id,
+      module: "products",
+      action: "view",
+      entityId: data.product.id,
+      summary: `Viewed product ${data.product.name} (${data.product.sku})`,
+      metadata: {
+        sku: data.product.sku,
+        categoryName: data.product.categoryName,
+      },
+      ipAddress: getClientIp(request),
+    });
+
     return okResponse(data);
   } catch (error) {
     return toErrorResponse(error);
