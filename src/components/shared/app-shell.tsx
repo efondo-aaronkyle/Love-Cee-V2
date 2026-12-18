@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { trackPageViewByPath } from "@/features/audit-logs/lib/track-view";
 import type { AuthUser } from "@/features/auth/types";
 import {
   getAccessibleNavItems,
@@ -112,7 +113,7 @@ function SidebarBrandHeader({ homeHref }: { homeHref: string }) {
               }}
             />
           }
-          className="hover:bg-sidebar-accent/70"
+          className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
           <Image
             src="/images/lovecee-logo.png"
@@ -120,13 +121,13 @@ function SidebarBrandHeader({ homeHref }: { homeHref: string }) {
             width={32}
             height={32}
             priority
-            className="size-8 shrink-0 rounded-full object-contain"
+            className="size-8 shrink-0 rounded-full bg-sidebar-primary object-contain ring-1 ring-sidebar-foreground/20"
           />
           <span className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate font-heading text-base font-semibold tracking-tight text-foreground">
+            <span className="truncate font-heading text-base font-semibold tracking-tight text-sidebar-foreground">
               Love Cee
             </span>
-            <span className="truncate text-[11px] font-medium text-muted-foreground">
+            <span className="truncate text-[11px] font-medium text-sidebar-foreground/75">
               POS &amp; Inventory
             </span>
           </span>
@@ -160,7 +161,7 @@ function SidebarNavigation({
             key={groupKey}
             className="py-1.5 group-data-[collapsible=icon]:py-0.5"
           >
-            <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-sidebar-foreground/70 uppercase">
               {GROUP_LABELS[groupKey]}
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -185,7 +186,7 @@ function SidebarNavigation({
                             }}
                           />
                         }
-                        className="h-10 gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 data-active:bg-primary data-active:text-primary-foreground data-active:shadow-xs data-active:hover:bg-primary-hover data-active:hover:text-primary-foreground"
+                        className="h-10 gap-2.5 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/90 transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground data-active:shadow-xs data-active:hover:bg-sidebar-primary/95 data-active:hover:text-sidebar-primary-foreground"
                       >
                         <Icon className="size-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">{item.title}</span>
@@ -228,20 +229,20 @@ function SidebarAccountMenu({
             }
           >
             <Avatar className="size-8 shrink-0">
-              <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+              <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
                 {getInitials(user.fullName)}
               </AvatarFallback>
             </Avatar>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-medium text-foreground">
+              <span className="truncate text-sm font-medium text-sidebar-foreground">
                 {user.fullName}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-xs text-sidebar-foreground/75">
                 {user.role.displayName}
               </span>
             </span>
             <ChevronsUpDown
-              className="ml-auto size-4 shrink-0 text-muted-foreground"
+              className="ml-auto size-4 shrink-0 text-sidebar-foreground/75"
               aria-hidden="true"
             />
           </DropdownMenuTrigger>
@@ -309,6 +310,10 @@ export function AppShell({ user, children }: AppShellProps) {
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
 
+  useEffect(() => {
+    trackPageViewByPath(pathname);
+  }, [pathname]);
+
   async function handleLogout() {
     if (isSigningOut) return;
     setIsSigningOut(true);
@@ -375,7 +380,7 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
         </header>
 
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+        <div className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6">
           {children}
         </div>
       </SidebarInset>

@@ -56,6 +56,14 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-invert: var(--invert);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
 }
 
 :root {
@@ -100,14 +108,22 @@
 
   --radius: 0.625rem;
 
-  --sidebar: #fbf9f3;
-  --sidebar-foreground: #261815;
-  --sidebar-primary: #9d1a1f;
-  --sidebar-primary-foreground: #f4f0e5;
-  --sidebar-accent: #efe8d8;
-  --sidebar-accent-foreground: #261815;
-  --sidebar-border: #e3dac9;
-  --sidebar-ring: #9d1a1f;
+  --sidebar: #9d1a1f;
+  --sidebar-foreground: #f4f0e5;
+  --sidebar-primary: #f4f0e5;
+  --sidebar-primary-foreground: #9d1a1f;
+  --sidebar-accent: #7e1418;
+  --sidebar-accent-foreground: #f4f0e5;
+  --sidebar-border: #82161a;
+  --sidebar-ring: #caa272;
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-900);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-900);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900);
+  --invert-foreground: var(--color-zinc-50);
 }
 
 .dark {
@@ -157,6 +173,14 @@
   --sidebar-accent-foreground: #f4f0e5;
   --sidebar-border: #3a2e28;
   --sidebar-ring: #caa272;
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-600);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-600);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-600);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
 }
 
 @layer base {

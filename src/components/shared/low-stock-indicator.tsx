@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Bell, CheckCircle2, Package } from "lucide-react";
+import { Bell, CheckCircle2 } from "lucide-react";
 import type { LowStockAlertSummary } from "@/features/auth/types";
 import { queryKeys } from "@/lib/query-keys";
 import { IconStack } from "@/components/reui/icon-stack";
@@ -183,21 +182,6 @@ export function LowStockIndicator({ enabled }: LowStockIndicatorProps) {
               ))}
             </ul>
           )}
-        </div>
-
-        <Separator />
-
-        <div className="p-2">
-          <Link
-            href="/inventory"
-            className="flex h-9 w-full items-center justify-between rounded-md px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
-          >
-            <span className="flex items-center gap-2">
-              <Package className="size-3.5 text-primary" aria-hidden="true" />
-              Manage Inventory
-            </span>
-            <ArrowRight className="size-3.5 text-muted-foreground" />
-          </Link>
         </div>
       </PopoverContent>
     </Popover>
