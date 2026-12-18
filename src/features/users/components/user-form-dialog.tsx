@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Save, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { RoleItem } from "@/features/roles/types";
 import {
@@ -12,6 +12,7 @@ import type { StaffUserItem } from "@/features/users/types";
 import { ApiClientError } from "@/lib/api-client";
 import { SYSTEM_ROLES } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -246,25 +247,30 @@ function UserFormBody({
           variant="outline"
           disabled={isPending}
           onClick={onClose}
+          className="h-11 w-full px-5 sm:flex-1"
         >
           Cancel
         </Button>
-        <Button
+        <InteractiveHoverButton
           type="submit"
           disabled={isPending}
-          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+          icon={
+            isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : isEditing ? (
+              <Save className="size-4" />
+            ) : (
+              <UserPlus className="size-4" />
+            )
+          }
+          className="h-11 w-full px-5 sm:flex-1"
         >
-          {isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Saving…
-            </>
-          ) : isEditing ? (
-            "Save Changes"
-          ) : (
-            "Create Account"
-          )}
-        </Button>
+          {isPending
+            ? "Saving…"
+            : isEditing
+              ? "Save Changes"
+              : "Create Account"}
+        </InteractiveHoverButton>
       </DialogFooter>
     </form>
   );

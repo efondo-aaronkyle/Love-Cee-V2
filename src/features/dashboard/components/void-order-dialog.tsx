@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Ban, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useVoidOrder } from "@/features/dashboard/hooks/use-analytics";
 import type { OrderHistoryItem } from "@/features/orders/types";
 import { ApiClientError } from "@/lib/api-client";
 import { formatMoney } from "@/lib/money";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -106,23 +107,24 @@ function VoidOrderForm({
           variant="outline"
           disabled={voidMutation.isPending}
           onClick={onClose}
+          className="h-11 w-full px-5 sm:flex-1"
         >
           Keep Order
         </Button>
-        <Button
+        <InteractiveHoverButton
           type="submit"
           disabled={voidMutation.isPending}
-          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+          icon={
+            voidMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Ban className="size-4" />
+            )
+          }
+          className="h-11 w-full px-5 sm:flex-1"
         >
-          {voidMutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Voiding…
-            </>
-          ) : (
-            "Void Order & Restore Stock"
-          )}
-        </Button>
+          {voidMutation.isPending ? "Voiding…" : "Void Order & Restore Stock"}
+        </InteractiveHoverButton>
       </DialogFooter>
     </form>
   );
@@ -138,7 +140,7 @@ export function VoidOrderDialog({ order, onClose }: VoidOrderDialogProps) {
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">
             Void Order

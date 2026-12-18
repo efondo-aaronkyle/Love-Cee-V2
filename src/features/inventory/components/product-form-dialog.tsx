@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, PackagePlus, Save } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -17,6 +17,7 @@ import type { CategoryOption, ProductItem } from "@/features/inventory/types";
 import { ApiClientError } from "@/lib/api-client";
 import { fromMinorUnits, toMinorUnits } from "@/lib/money";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -368,25 +369,30 @@ export function ProductFormDialog({
               variant="outline"
               disabled={isPending}
               onClick={() => onOpenChange(false)}
+              className="h-11 w-full px-5 sm:flex-1"
             >
               Cancel
             </Button>
-            <Button
+            <InteractiveHoverButton
               type="submit"
               disabled={isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover"
+              icon={
+                isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : isEditing ? (
+                  <Save className="size-4" />
+                ) : (
+                  <PackagePlus className="size-4" />
+                )
+              }
+              className="h-11 w-full px-5 sm:flex-1"
             >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  Saving…
-                </>
-              ) : isEditing ? (
-                "Save Changes"
-              ) : (
-                "Create Product"
-              )}
-            </Button>
+              {isPending
+                ? "Saving…"
+                : isEditing
+                  ? "Save Changes"
+                  : "Create Product"}
+            </InteractiveHoverButton>
           </DialogFooter>
         </form>
       </DialogContent>

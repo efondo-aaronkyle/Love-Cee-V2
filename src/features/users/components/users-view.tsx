@@ -315,6 +315,7 @@ export function UsersView({
         title={`Deactivate ${deactivatingUser?.fullName ?? "staff account"}?`}
         description="This immediately revokes all active counter sessions for this staff member while preserving their historical receipts and audit logs."
         confirmLabel="Deactivate Account"
+        icon={UserX}
         isPending={deactivateMutation.isPending}
         onConfirm={handleConfirmDeactivate}
       />

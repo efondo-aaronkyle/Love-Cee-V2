@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateRole } from "@/features/roles/hooks/use-roles";
 import type { PermissionCatalogItem } from "@/features/roles/types";
 import { ApiClientError } from "@/lib/api-client";
 import type { PermissionKey } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -170,23 +171,24 @@ function CreateRoleForm({
           variant="outline"
           disabled={createMutation.isPending}
           onClick={onClose}
+          className="h-11 w-full px-5 sm:flex-1"
         >
           Cancel
         </Button>
-        <Button
+        <InteractiveHoverButton
           type="submit"
           disabled={createMutation.isPending}
-          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+          icon={
+            createMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ShieldPlus className="size-4" />
+            )
+          }
+          className="h-11 w-full px-5 sm:flex-1"
         >
-          {createMutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Creating…
-            </>
-          ) : (
-            "Create Role"
-          )}
-        </Button>
+          {createMutation.isPending ? "Creating…" : "Create Role"}
+        </InteractiveHoverButton>
       </DialogFooter>
     </form>
   );

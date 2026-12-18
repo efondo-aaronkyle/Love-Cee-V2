@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Printer } from "lucide-react";
+import { CheckCircle2, Printer, ShoppingBag } from "lucide-react";
 import type { ReceiptOrder } from "@/features/pos/types";
 import { formatShopDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -201,18 +202,19 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             type="button"
             variant="outline"
             onClick={() => window.print()}
-            className="h-10 gap-2"
+            className="h-11 w-full gap-2 px-5 sm:flex-1"
           >
             <Printer className="size-4" aria-hidden="true" />
             Print Receipt
           </Button>
-          <Button
+          <InteractiveHoverButton
             type="button"
             onClick={onClose}
-            className="h-10 bg-primary text-primary-foreground hover:bg-primary-hover"
+            icon={<ShoppingBag className="size-4" />}
+            className="h-11 w-full px-5 sm:flex-1"
           >
             New Order
-          </Button>
+          </InteractiveHoverButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

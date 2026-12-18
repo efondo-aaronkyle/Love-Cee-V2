@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Loader2, Minus, Plus, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  Loader2,
+  Minus,
+  PackageCheck,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAdjustStock } from "@/features/inventory/hooks/use-inventory";
 import type { StockAdjustmentMode } from "@/features/inventory/schemas";
@@ -9,6 +16,7 @@ import type { ProductItem } from "@/features/inventory/types";
 import { ApiClientError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   Dialog,
   DialogBody,
@@ -225,23 +233,24 @@ function AdjustStockForm({
           variant="outline"
           disabled={adjustMutation.isPending}
           onClick={onClose}
+          className="h-11 w-full px-5 sm:flex-1"
         >
           Cancel
         </Button>
-        <Button
+        <InteractiveHoverButton
           type="submit"
           disabled={adjustMutation.isPending || isNegativeResult}
-          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+          icon={
+            adjustMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <PackageCheck className="size-4" />
+            )
+          }
+          className="h-11 w-full px-5 sm:flex-1"
         >
-          {adjustMutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              Updating…
-            </>
-          ) : (
-            "Apply Stock Change"
-          )}
-        </Button>
+          {adjustMutation.isPending ? "Updating…" : "Apply Stock Change"}
+        </InteractiveHoverButton>
       </DialogFooter>
     </form>
   );
@@ -258,7 +267,7 @@ export function AdjustStockDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">
             Adjust Stock

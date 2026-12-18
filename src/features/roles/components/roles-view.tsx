@@ -432,6 +432,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
         title={`Delete role "${deletingRole?.displayName ?? ""}"?`}
         description="This permanently removes the custom role. Roles with assigned staff accounts cannot be deleted."
         confirmLabel="Delete Role"
+        icon={Trash2}
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
       />
