@@ -53,7 +53,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Sales Dashboard"
-        description="Timezone-accurate revenue KPIs, best-selling cookies & treats, and order history."
+        description="Track daily sales, top-selling items, and recent orders."
         actions={
           <DateRangeFilter value={dateRange} onChange={setDateRange} />
         }
@@ -159,7 +159,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                     Daily Sales Trend
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Revenue grouped by business day (Asia/Manila)
+                    Daily sales totals
                   </p>
                 </div>
               </div>

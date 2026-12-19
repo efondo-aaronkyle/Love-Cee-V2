@@ -335,7 +335,7 @@ export function ReportsView() {
       <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
         <PageHeader
           title="Reports"
-          description="Timezone-accurate Sales, Product Performance, and Inventory Valuation reporting."
+          description="View sales summaries, top products, and current stock value."
           actions={
             <div className="no-print flex items-center gap-2">
               <Button
@@ -499,7 +499,7 @@ export function ReportsView() {
             }
             onRetry={() => salesQuery.refetch()}
             emptyTitle="No sales data in this period"
-            emptyDescription="Complete POS orders or widen your date range to inspect daily sales totals."
+            emptyDescription="No sales recorded for these dates. Try choosing a wider date range."
           />
         </AnimatedContent>
       ) : null}
@@ -629,7 +629,7 @@ export function ReportsView() {
             }
             onRetry={() => productQuery.refetch()}
             emptyTitle="No product sales recorded"
-            emptyDescription="Product performance rankings appear once orders are completed in this date range."
+            emptyDescription="Top-selling products will show here once orders are completed."
           />
         </AnimatedContent>
       ) : null}
@@ -654,15 +654,15 @@ export function ReportsView() {
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
-              label="Active Menu SKUs"
+              label="Active Products"
               value={inventoryQuery.data?.summary.activeSkuCount ?? 0}
-              hint="Tracked in live inventory"
+              hint="Currently on the menu"
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Low-Stock Items"
               value={inventoryQuery.data?.summary.lowStockCount ?? 0}
-              hint="At or below alert threshold"
+              hint="Running low on stock"
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
@@ -712,7 +712,7 @@ export function ReportsView() {
             }
             onRetry={() => inventoryQuery.refetch()}
             emptyTitle="No active inventory items"
-            emptyDescription="Add products in Inventory Management to see valuation reports."
+            emptyDescription="Add products in Inventory to see stock value here."
           />
         </AnimatedContent>
       ) : null}

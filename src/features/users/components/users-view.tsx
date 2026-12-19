@@ -204,7 +204,7 @@ export function UsersView({
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Staff Users"
-        description="Manage Love Cee staff accounts, counter role assignments, and session access."
+        description="Add staff accounts, assign roles, and manage access."
         actions={
           <PermissionGate
             granted={permissions}
@@ -313,7 +313,7 @@ export function UsersView({
           if (!open) setDeactivatingUser(null);
         }}
         title={`Deactivate ${deactivatingUser?.fullName ?? "staff account"}?`}
-        description="This immediately revokes all active counter sessions for this staff member while preserving their historical receipts and audit logs."
+        description="Signs this person out right away and blocks future logins. Past orders and activity stay saved."
         confirmLabel="Deactivate Account"
         icon={UserX}
         isPending={deactivateMutation.isPending}

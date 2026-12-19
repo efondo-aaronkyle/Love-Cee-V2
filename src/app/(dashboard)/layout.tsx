@@ -33,7 +33,7 @@ function ShellSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex min-h-svh w-full bg-sidebar"
+      className="flex h-svh w-full overflow-hidden bg-sidebar"
     >
       {/* Inset crimson sidebar matching AppShell (16rem / w-64) */}
       <aside className="hidden w-64 shrink-0 flex-col bg-sidebar p-2 md:flex">

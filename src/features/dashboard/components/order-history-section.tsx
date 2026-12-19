@@ -114,7 +114,7 @@ export function OrderHistorySection({
             Order History
           </h2>
           <p className="text-xs text-muted-foreground">
-            Filterable receipts synced with the selected business-day range.
+            Recent orders for the selected dates.
           </p>
         </div>
 

@@ -81,7 +81,7 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             </div>
           </div>
           <DialogDescription>
-            Ready for thermal printing or starting the next counter order.
+            Print this receipt or start a new order.
           </DialogDescription>
         </DialogHeader>
 

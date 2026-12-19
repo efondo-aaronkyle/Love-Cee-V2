@@ -37,7 +37,7 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
       .getByRole("button", { name: new RegExp(`Adjust stock for ${name}`) })
       .click();
     await page
-      .getByLabel(/Reason \/ Movement Note/i)
+      .getByLabel(/Reason/i)
       .fill("Playwright restock test");
     await page.getByRole("button", { name: /Apply Stock Change/i }).click();
 
