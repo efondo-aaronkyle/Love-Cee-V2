@@ -309,7 +309,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Roles & Permissions"
-        description="Configure granular module access across Love Cee staff roles. Changes take effect immediately."
+        description="Choose what each staff role can view and manage."
         actions={
           <PermissionGate
             granted={permissions}
@@ -430,7 +430,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
           if (!open) setDeletingRole(null);
         }}
         title={`Delete role "${deletingRole?.displayName ?? ""}"?`}
-        description="This permanently removes the custom role. Roles with assigned staff accounts cannot be deleted."
+        description="Permanently deletes this role. You can only delete roles with no staff assigned."
         confirmLabel="Delete Role"
         icon={Trash2}
         isPending={deleteMutation.isPending}

@@ -164,7 +164,7 @@ function UserFormBody({
             id="staff-username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="maria.cashier"
+            placeholder="e.g. maria.santos"
             className="h-10 bg-background font-mono"
             required
           />
@@ -200,7 +200,7 @@ function UserFormBody({
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="maria@lovecee.local"
+          placeholder="maria@example.com"
           className="h-10 bg-background"
           required
         />
@@ -229,7 +229,7 @@ function UserFormBody({
               Account Active
             </Label>
             <p className="text-xs text-muted-foreground">
-              Turning off immediately revokes all active counter sessions.
+              Turn off to sign them out and disable login.
             </p>
           </div>
           <Switch
@@ -293,8 +293,8 @@ export function UserFormDialog({
           </DialogTitle>
           <DialogDescription>
             {editingUser
-              ? "Update account details, assigned role, or reset password."
-              : "Create a staff login with role-based counter permissions."}
+              ? "Edit account details, change their role, or reset their password."
+              : "Create a new login and choose their role."}
           </DialogDescription>
         </DialogHeader>
 

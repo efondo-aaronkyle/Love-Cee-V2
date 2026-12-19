@@ -100,7 +100,7 @@ export function AuditLogsView() {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Audit Logs"
-        description="Immutable governance trail of sign-ins, POS orders, stock changes, and staff administration."
+        description="Activity history of sign-ins, orders, stock changes, and staff updates."
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -114,14 +114,14 @@ export function AuditLogsView() {
         <StatCard
           label="Today's Activity"
           value={summary?.todayEvents ?? 0}
-          hint="Recorded today (Asia/Manila)"
+          hint="Events recorded today"
           icon={<Clock className="size-4" />}
           isLoading={logsQuery.isLoading}
         />
         <StatCard
-          label="Auth Sign-Ins / Outs"
+          label="Sign-Ins & Sign-Outs"
           value={summary?.authEvents ?? 0}
-          hint="All-time authentication logs"
+          hint="All login and logout activity"
           icon={<KeyRound className="size-4" />}
           isLoading={logsQuery.isLoading}
         />
@@ -148,7 +148,7 @@ export function AuditLogsView() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search summary, staff, action, or ID…"
+              placeholder="Search activity, staff name, or action..."
               aria-label="Search audit logs"
               className="h-11 bg-card pl-9"
             />
@@ -255,7 +255,7 @@ export function AuditLogsView() {
                     <TableCell colSpan={5} className="p-0">
                       <EmptyState
                         title="No audit events match your filters"
-                        description="Widen your date range or clear your search filter to inspect recorded activity."
+                        description="No activity found for these dates. Try widening the date range or clearing your search."
                         icon={<Activity className="size-4" />}
                       />
                     </TableCell>

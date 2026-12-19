@@ -131,7 +131,7 @@ function CreateRoleForm({
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short summary of this role's counter responsibilities"
+          placeholder="Short description of what this role does"
           className="bg-background"
         />
       </div>
@@ -208,7 +208,7 @@ export function CreateRoleDialog({
             Create Custom Role
           </DialogTitle>
           <DialogDescription>
-            Define a new staff role and select its granular permissions.
+            Name the new role and choose what it can access.
           </DialogDescription>
         </DialogHeader>
         {open ? (

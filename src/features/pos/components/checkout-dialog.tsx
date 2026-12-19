@@ -529,8 +529,7 @@ export function CheckoutDialog({
             Complete Counter Checkout
           </DialogTitle>
           <DialogDescription>
-            Verify payment details to deduct stock and generate the customer
-            receipt.
+            Review payment details to complete the order and print a receipt.
           </DialogDescription>
         </DialogHeader>
 
