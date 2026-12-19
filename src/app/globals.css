@@ -189,11 +189,16 @@
   }
 
   html {
-    @apply font-sans;
+    @apply bg-background font-sans;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  html:has([data-slot="sidebar-wrapper"]),
+  body:has([data-slot="sidebar-wrapper"]) {
+    background-color: var(--sidebar);
   }
 
   h1,
