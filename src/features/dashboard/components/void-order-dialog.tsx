@@ -94,7 +94,7 @@ function VoidOrderForm({
           rows={3}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          placeholder="e.g. Wrong item rung up, customer cancelled before pickup"
+          placeholder="e.g. Wrong item entered or customer cancelled"
           className="bg-background"
           autoFocus
         />
@@ -146,8 +146,7 @@ export function VoidOrderDialog({ order, onClose }: VoidOrderDialogProps) {
             Void Order
           </DialogTitle>
           <DialogDescription>
-            Voiding marks this receipt as cancelled, restores all sold item
-            stock back to inventory, and records an audit entry.
+            Cancels this order and returns all sold items back to stock.
           </DialogDescription>
         </DialogHeader>
 

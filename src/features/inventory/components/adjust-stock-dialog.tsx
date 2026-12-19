@@ -182,7 +182,7 @@ function AdjustStockForm({
           aria-hidden="true"
         />
         <div className="text-right">
-          <p className="text-xs text-muted-foreground">Resulting Stock</p>
+          <p className="text-xs text-muted-foreground">New Stock</p>
           <p
             className={cn(
               "font-mono text-lg font-semibold tabular-nums",
@@ -215,13 +215,13 @@ function AdjustStockForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="adjust-note">Reason / Movement Note</Label>
+        <Label htmlFor="adjust-note">Reason (Optional)</Label>
         <Textarea
           id="adjust-note"
           rows={2}
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="e.g. Fresh afternoon bake batch, damaged display item, EOD count"
+          placeholder="e.g. Fresh batch baked, damaged item, or end-of-day count"
           className="bg-background"
         />
       </div>

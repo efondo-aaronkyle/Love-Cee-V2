@@ -258,7 +258,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Inventory Management"
-        description="Manage Love Cee cookies, cheesecakes, and puddings, pricing, low-stock thresholds, and stock adjustments."
+        description="Add products, update prices, and track available stock."
         actions={
           <PermissionGate
             granted={permissions}
@@ -291,14 +291,14 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         <StatCard
           label="Low Stock"
           value={summary?.lowStockCount ?? 0}
-          hint="At or below alert threshold"
+          hint="Running low on stock"
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Out of Stock"
           value={summary?.outOfStockCount ?? 0}
-          hint="Unavailable for POS checkout"
+          hint="Not available for sale"
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
@@ -307,7 +307,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
           value={
             summary ? formatMoney(summary.totalValuationCents) : formatMoney(0)
           }
-          hint="Active retail value"
+          hint="Total value of active stock"
           icon={<Wallet className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
@@ -325,7 +325,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by product name or SKU…"
+              placeholder="Search products..."
               aria-label="Search inventory products"
               className="h-11 bg-card pl-9"
             />
@@ -391,7 +391,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         onRetry={() => productsQuery.refetch()}
         pageSize={15}
         emptyTitle="No products match your filters"
-        emptyDescription="Adjust your search query or filter criteria, or add a new item to the menu catalog."
+        emptyDescription="Try a different search or filter, or add a new product."
         emptyIcon={<Boxes className="size-4" />}
         emptyAction={
           canCreate ? (
@@ -428,7 +428,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
           if (!open) setArchivingProduct(null);
         }}
         title={`Archive ${archivingProduct?.name ?? "product"}?`}
-        description="This hides the product from POS checkout while keeping all historical orders, receipts, and stock movement records intact. You can re-activate it anytime from the Archived view."
+        description="This hides the item from the POS menu while keeping past orders and receipts saved. You can restore it anytime from Archived."
         confirmLabel="Archive Product"
         icon={Archive}
         isPending={archiveMutation.isPending}

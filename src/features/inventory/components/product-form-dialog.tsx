@@ -187,8 +187,8 @@ export function ProductFormDialog({
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update catalog details, pricing, and restock threshold. Use Adjust Stock for quantity changes."
-              : "Add a menu item with its SKU, counter price, initial stock, and low-stock threshold."}
+              ? "Edit product details, price, or low-stock alert. Use Adjust Stock to change quantity."
+              : "Enter the product details, price, and starting stock."}
           </DialogDescription>
         </DialogHeader>
 
@@ -272,7 +272,7 @@ export function ProductFormDialog({
             <Textarea
               id="product-description"
               rows={2}
-              placeholder="Short counter note or flavor profile"
+              placeholder="Short description or flavor note"
               className="bg-background"
               {...register("description")}
             />
@@ -348,8 +348,8 @@ export function ProductFormDialog({
                   Active on POS Menu
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Turn off to hide from counter checkout without losing order
-                  history.
+                  Turn off to hide this item from the POS menu. Past orders stay
+                  saved.
                 </p>
               </div>
               <Switch
