@@ -4,11 +4,18 @@ import {
   check,
   index,
   int,
+  mysqlEnum,
   mysqlTable,
   timestamp,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
+
+export const cookieBoxPricingModeValues = [
+  "fixed",
+  "sum_minus_discount",
+] as const;
+export type CookieBoxPricingMode = (typeof cookieBoxPricingModeValues)[number];
 
 export const categories = mysqlTable(
   "categories",
@@ -63,7 +70,47 @@ export const products = mysqlTable(
   ],
 );
 
+export const cookieBoxes = mysqlTable(
+  "cookie_boxes",
+  {
+    id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: varchar("description", { length: 255 }),
+    capacity: int("capacity", { unsigned: true }).notNull(),
+    pricingMode: mysqlEnum("pricing_mode", cookieBoxPricingModeValues)
+      .default("sum_minus_discount")
+      .notNull(),
+    fixedPriceCents: int("fixed_price_cents", { unsigned: true })
+      .default(0)
+      .notNull(),
+    discountCents: int("discount_cents", { unsigned: true })
+      .default(0)
+      .notNull(),
+    // Null means unlimited per flavor; e.g., 2 means at most 2 cookies of any single flavor.
+    maxPerFlavor: int("max_per_flavor", { unsigned: true }),
+    sortOrder: int("sort_order", { unsigned: true }).default(0).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    deletedAt: timestamp("deleted_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [
+    index("idx_cookie_boxes_active_sort").on(table.isActive, table.sortOrder),
+    check("chk_cookie_boxes_capacity_min", sql`${table.capacity} >= 2`),
+    check(
+      "chk_cookie_boxes_fixed_price_non_negative",
+      sql`${table.fixedPriceCents} >= 0`,
+    ),
+    check(
+      "chk_cookie_boxes_discount_non_negative",
+      sql`${table.discountCents} >= 0`,
+    ),
+  ],
+);
+
 export type Category = typeof categories.$inferSelect;
 export type NewCategory = typeof categories.$inferInsert;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
+export type CookieBox = typeof cookieBoxes.$inferSelect;
+export type NewCookieBox = typeof cookieBoxes.$inferInsert;

@@ -142,7 +142,42 @@ export function ReceiptDialog({
 
           <div className="my-3 border-t border-dashed border-[#d6cbb8]" />
 
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
+            {(receipt.boxes ?? []).map((box) => (
+              <li key={`box-${box.id}`} className="space-y-1">
+                <p className="font-sans text-xs font-semibold text-[#261815]">
+                  {box.boxName}
+                </p>
+                <div className="flex justify-between text-[11px] text-[#63524a]">
+                  <span>
+                    {box.quantity} × {formatMoney(box.unitPriceCents)}
+                  </span>
+                  <span className="font-semibold text-[#261815]">
+                    {formatMoney(box.lineTotalCents)}
+                  </span>
+                </div>
+                {box.flavors.length > 0 ? (
+                  <ul className="space-y-0.5 pl-2.5 text-[11px] text-[#63524a]">
+                    {box.flavors.map((flavor) => (
+                      <li
+                        key={`${box.id}-${flavor.productId}`}
+                        className="flex justify-between gap-2"
+                      >
+                        <span className="truncate">
+                          · {flavor.quantityPerBox}× {flavor.productName}
+                        </span>
+                        {box.quantity > 1 ? (
+                          <span className="shrink-0">
+                            ({flavor.totalQuantity} total)
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            ))}
+
             {receipt.items.map((item) => (
               <li key={item.id} className="space-y-0.5">
                 <p className="font-sans text-xs font-medium text-[#261815]">

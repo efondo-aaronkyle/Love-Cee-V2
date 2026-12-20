@@ -202,6 +202,49 @@ const SEED_PRODUCTS = [
   },
 ] as const;
 
+const SEED_COOKIE_BOXES = [
+  {
+    name: "Box of 6 — Mixed Flavors",
+    description: "Pick any cookie flavors (up to 2 cookies per flavor).",
+    capacity: 6,
+    pricingMode: "fixed" as const,
+    fixedPriceCents: 46000,
+    discountCents: 0,
+    maxPerFlavor: 2,
+    sortOrder: 1,
+  },
+  {
+    name: "Box of 6 — Custom / Single Flavor",
+    description: "All one flavor or any custom mix — ₱10 off the total.",
+    capacity: 6,
+    pricingMode: "sum_minus_discount" as const,
+    fixedPriceCents: 0,
+    discountCents: 1000,
+    maxPerFlavor: null,
+    sortOrder: 2,
+  },
+  {
+    name: "Box of 4 — Assorted",
+    description: "Pick any 4 cookies in any flavor mix — ₱5 off the total.",
+    capacity: 4,
+    pricingMode: "sum_minus_discount" as const,
+    fixedPriceCents: 0,
+    discountCents: 500,
+    maxPerFlavor: null,
+    sortOrder: 3,
+  },
+  {
+    name: "Box of 2 — Duo Box",
+    description: "Pick any 2 cookies in a duo box.",
+    capacity: 2,
+    pricingMode: "sum_minus_discount" as const,
+    fixedPriceCents: 0,
+    discountCents: 0,
+    maxPerFlavor: null,
+    sortOrder: 4,
+  },
+] as const;
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -424,8 +467,37 @@ async function main() {
       insertedProducts += 1;
     }
 
+    // 6. Seed default Love Cee cookie box presets (idempotent by name)
+    let insertedBoxes = 0;
+
+    for (const box of SEED_COOKIE_BOXES) {
+      const [existingBox] = await db
+        .select({ id: schema.cookieBoxes.id })
+        .from(schema.cookieBoxes)
+        .where(eq(schema.cookieBoxes.name, box.name))
+        .limit(1);
+
+      if (existingBox) {
+        continue;
+      }
+
+      await db.insert(schema.cookieBoxes).values({
+        name: box.name,
+        description: box.description,
+        capacity: box.capacity,
+        pricingMode: box.pricingMode,
+        fixedPriceCents: box.fixedPriceCents,
+        discountCents: box.discountCents,
+        maxPerFlavor: box.maxPerFlavor,
+        sortOrder: box.sortOrder,
+        isActive: true,
+      });
+
+      insertedBoxes += 1;
+    }
+
     console.log(
-      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products.`,
+      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products, ${insertedBoxes} newly added cookie boxes.`,
     );
   } finally {
     await connection.end();

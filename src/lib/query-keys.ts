@@ -14,6 +14,11 @@ export const queryKeys = {
     detail: (id: number | string) =>
       [...queryKeys.products.all, "detail", id] as const,
   },
+  cookieBoxes: {
+    all: ["cookie-boxes"] as const,
+    list: (filters?: Record<string, unknown>) =>
+      [...queryKeys.cookieBoxes.all, "list", filters ?? {}] as const,
+  },
   lowStock: {
     all: ["low-stock"] as const,
   },

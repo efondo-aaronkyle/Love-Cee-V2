@@ -83,6 +83,7 @@ function CheckoutFormBody({
   onCheckoutComplete: (receipt: ReceiptOrder) => void;
 }) {
   const items = useCartStore((state) => state.items);
+  const boxes = useCartStore((state) => state.boxes);
   const paymentMethod = useCartStore((state) => state.paymentMethod);
   const discountMode = useCartStore((state) => state.discountMode);
   const discountCents = useCartStore((state) => state.discountCents);
@@ -99,14 +100,18 @@ function CheckoutFormBody({
 
   const checkoutMutation = useCheckoutOrder();
 
-  const initialSummary = computeCartSummary(
-    items.map((i) => ({
+  const summaryLines = [
+    ...items.map((i) => ({
       unitPriceCents: i.unitPriceCents,
       quantity: i.quantity,
     })),
-    discountCents,
-    0,
-  );
+    ...boxes.map((b) => ({
+      unitPriceCents: b.unitPriceCents,
+      quantity: b.quantity,
+    })),
+  ];
+
+  const initialSummary = computeCartSummary(summaryLines, discountCents, 0);
 
   const [tenderedText, setTenderedText] = useState(
     fromMinorUnits(initialSummary.totalCents).toFixed(2),
@@ -123,10 +128,7 @@ function CheckoutFormBody({
     : 0;
 
   const summary = computeCartSummary(
-    items.map((i) => ({
-      unitPriceCents: i.unitPriceCents,
-      quantity: i.quantity,
-    })),
+    summaryLines,
     discountCents,
     paymentMethod === "cash" ? parsedTenderedCents : initialSummary.totalCents,
   );
@@ -139,8 +141,9 @@ function CheckoutFormBody({
       ? Math.min(100, Number(discountText.trim()))
       : 0;
 
+  const hasEntries = items.length > 0 || boxes.length > 0;
   const canSubmit =
-    items.length > 0 &&
+    hasEntries &&
     !checkoutMutation.isPending &&
     (paymentMethod !== "cash" || effectiveTenderedCents >= summary.totalCents);
 
@@ -188,6 +191,14 @@ function CheckoutFormBody({
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+        })),
+        boxes: boxes.map((box) => ({
+          cookieBoxId: box.cookieBoxId,
+          quantity: box.quantity,
+          flavors: box.flavors.map((flavor) => ({
+            productId: flavor.productId,
+            quantity: flavor.quantity,
+          })),
         })),
       });
 

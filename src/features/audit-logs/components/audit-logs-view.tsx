@@ -99,6 +99,7 @@ const ACTION_LABELS: Record<string, string> = {
   deactivate: "Deactivated",
   stock_adjust: "Adjusted Stock",
   void: "Voided",
+  checkout: "Completed Sale",
 };
 
 const PAGE_PATH_LABELS: Record<string, string> = {
@@ -120,6 +121,9 @@ const METADATA_KEY_LABELS: Record<string, string> = {
   totalCents: "Total Amount",
   subtotalCents: "Subtotal",
   discountCents: "Discount",
+  boxCount: "Cookie Boxes",
+  looseItemCount: "Loose Items",
+  totalPiecesSold: "Total Pieces",
   itemCount: "Items",
   sku: "SKU",
   productName: "Product",

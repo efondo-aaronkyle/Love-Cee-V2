@@ -1,3 +1,4 @@
+import type { CookieBoxPricingMode } from "@/features/cookie-boxes/schemas";
 import type { RecordedPaymentMethod } from "./schemas";
 
 export interface ReceiptLineItem {
@@ -8,6 +9,26 @@ export interface ReceiptLineItem {
   unitPriceCents: number;
   quantity: number;
   lineTotalCents: number;
+}
+
+export interface ReceiptBoxFlavor {
+  productId: number;
+  productSku: string;
+  productName: string;
+  quantityPerBox: number;
+  totalQuantity: number;
+}
+
+export interface ReceiptBoxLine {
+  id: number;
+  cookieBoxId: number | null;
+  boxName: string;
+  capacity: number;
+  pricingMode: CookieBoxPricingMode;
+  quantity: number;
+  unitPriceCents: number;
+  lineTotalCents: number;
+  flavors: ReceiptBoxFlavor[];
 }
 
 export interface ReceiptOrder {
@@ -25,6 +46,7 @@ export interface ReceiptOrder {
   cashierName: string;
   createdAt: string;
   items: ReceiptLineItem[];
+  boxes: ReceiptBoxLine[];
 }
 
 export interface CheckoutResponse {
