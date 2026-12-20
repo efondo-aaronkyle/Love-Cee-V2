@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import {
   useDeleteRole,
@@ -36,22 +36,17 @@ import {
 } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { CreateRoleDialog } from "./create-role-dialog";
+import {
+  PermissionsAccordion,
+  groupPermissionsByModule,
+} from "./permissions-accordion";
 
 const EMPTY_ROLES: RoleItem[] = [];
 const EMPTY_CATALOG: PermissionCatalogItem[] = [];
 
-const MODULE_LABELS: Record<string, string> = {
-  products: "Inventory & Products",
-  orders: "POS & Orders",
-  dashboard: "Dashboard",
-  reports: "Reports",
-  audit_logs: "Audit Logs",
-  users: "Staff Users",
-  roles: "Roles & Permissions",
-};
-
 interface RoleEditorProps {
   role: RoleItem;
+  totalPermissionsCount: number;
   groupedPermissions: readonly [string, PermissionCatalogItem[]][];
   canUpdate: boolean;
   canDelete: boolean;
@@ -62,6 +57,7 @@ interface RoleEditorProps {
 
 function RoleEditor({
   role,
+  totalPermissionsCount,
   groupedPermissions,
   canUpdate,
   canDelete,
@@ -83,11 +79,30 @@ function RoleEditor({
     [actorPermissions],
   );
 
+  function canGrantPermission(key: PermissionKey): boolean {
+    return actorIsSuperadmin || actorPermSet.has(key);
+  }
+
   function togglePermission(key: PermissionKey, checked: boolean) {
     setSelected((prev) => {
       const next = new Set(prev);
       if (checked) next.add(key);
       else next.delete(key);
+      return next;
+    });
+  }
+
+  function toggleModuleAll(
+    perms: readonly PermissionCatalogItem[],
+    checked: boolean,
+  ) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const perm of perms) {
+        if (!canGrantPermission(perm.key)) continue;
+        if (checked) next.add(perm.key);
+        else next.delete(perm.key);
+      }
       return next;
     });
   }
@@ -120,19 +135,16 @@ function RoleEditor({
             <h2 className="font-heading text-xl font-semibold text-foreground">
               {role.displayName}
             </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              ({role.name})
-            </span>
             {role.isSystem ? (
               <Badge className="bg-accent text-[11px] text-accent-foreground hover:bg-accent">
-                System
+                Built-in
               </Badge>
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground tabular-nums">
             {role.userCount}{" "}
-            {role.userCount === 1 ? "assigned staff member" : "assigned staff members"}{" "}
-            · {selected.size} active permissions
+            {role.userCount === 1 ? "staff member" : "staff members"} ·{" "}
+            {selected.size} of {totalPermissionsCount} permissions enabled
           </p>
         </div>
 
@@ -177,15 +189,15 @@ function RoleEditor({
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-secondary/50 px-3.5 py-2.5 text-xs text-muted-foreground">
           <Lock className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span>
-            The built-in <strong>Super Admin</strong> role always retains full
-            system permissions and cannot be restricted.
+            <strong>Super Admin</strong> always has full access to everything
+            and cannot be changed.
           </span>
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="edit-role-display">Display Name</Label>
+      <div className="space-y-4">
+        <div className="space-y-1.5 sm:max-w-sm">
+          <Label htmlFor="edit-role-display">Role Name</Label>
           <Input
             id="edit-role-display"
             value={displayName}
@@ -196,62 +208,25 @@ function RoleEditor({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="edit-role-desc">Description</Label>
-          <Input
+          <Textarea
             id="edit-role-desc"
+            rows={2}
             value={description}
             disabled={!isEditable}
             onChange={(e) => setDescription(e.target.value)}
-            className="h-10 bg-background"
+            className="bg-background"
           />
         </div>
       </div>
 
-      {/* Grouped Permission Matrix */}
-      <div className="space-y-4">
-        {groupedPermissions.map(([moduleKey, perms]) => (
-          <div
-            key={moduleKey}
-            className="overflow-hidden rounded-lg border border-border bg-background/70"
-          >
-            <div className="border-b border-border bg-secondary/45 px-4 py-2">
-              <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
-                {MODULE_LABELS[moduleKey] ?? moduleKey}
-              </h3>
-            </div>
-            <ul className="divide-y divide-border/60">
-              {perms.map((perm) => {
-                const isGranted = selected.has(perm.key);
-                const cannotGrant =
-                  !actorIsSuperadmin && !actorPermSet.has(perm.key);
-
-                return (
-                  <li
-                    key={perm.key}
-                    className="flex items-center justify-between gap-4 px-4 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs font-medium text-foreground">
-                        {perm.key}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {perm.description}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={isGranted}
-                      disabled={!isEditable || cannotGrant}
-                      onCheckedChange={(checked) =>
-                        togglePermission(perm.key, checked)
-                      }
-                      aria-label={`Toggle ${perm.key}`}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <PermissionsAccordion
+        groupedPermissions={groupedPermissions}
+        selected={selected}
+        onTogglePermission={togglePermission}
+        onToggleModuleAll={toggleModuleAll}
+        disabled={!isEditable}
+        canGrantPermission={canGrantPermission}
+      />
     </div>
   );
 }
@@ -279,15 +254,10 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
   const activeRole =
     roles.find((r) => r.id === selectedRoleId) ?? roles[0] ?? null;
 
-  const groupedPermissions = useMemo(() => {
-    const map = new Map<string, PermissionCatalogItem[]>();
-    for (const perm of catalog) {
-      const list = map.get(perm.module) ?? [];
-      list.push(perm);
-      map.set(perm.module, list);
-    }
-    return Array.from(map.entries());
-  }, [catalog]);
+  const groupedPermissions = useMemo(
+    () => groupPermissionsByModule(catalog),
+    [catalog],
+  );
 
   async function handleConfirmDelete() {
     if (!deletingRole) return;
@@ -369,30 +339,30 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-sm">
+                        <span className="text-sm font-medium">
                           {role.displayName}
                         </span>
                         <span
                           className={cn(
-                            "font-mono text-xs tabular-nums",
+                            "text-xs tabular-nums",
                             isSelected
                               ? "text-primary-foreground/85"
                               : "text-muted-foreground",
                           )}
                         >
-                          {role.permissionKeys.length} perms
+                          {role.permissionKeys.length} permissions
                         </span>
                       </div>
                       <span
                         className={cn(
-                          "font-mono text-xs tabular-nums",
+                          "text-xs tabular-nums",
                           isSelected
                             ? "text-primary-foreground/80"
                             : "text-muted-foreground",
                         )}
                       >
                         {role.userCount}{" "}
-                        {role.userCount === 1 ? "user" : "users"}
+                        {role.userCount === 1 ? "staff member" : "staff members"}
                       </span>
                     </button>
                   </li>
@@ -406,6 +376,7 @@ export function RolesView({ currentRoleName, permissions }: RolesViewProps) {
             <RoleEditor
               key={`${activeRole.id}-${activeRole.permissionKeys.join(",")}`}
               role={activeRole}
+              totalPermissionsCount={catalog.length}
               groupedPermissions={groupedPermissions}
               canUpdate={canUpdate}
               canDelete={canDelete}
