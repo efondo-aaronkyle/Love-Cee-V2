@@ -30,6 +30,7 @@ function invalidateInventoryQueries(queryClient: QueryClient): Promise<void[]> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.lowStock.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reports.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.auditLogs.all }),

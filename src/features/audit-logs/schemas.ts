@@ -7,6 +7,7 @@ export const auditModuleFilterValues = [
   "dashboard",
   "products",
   "inventory",
+  "schedules",
   "orders",
   "reports",
   "users",
@@ -28,6 +29,7 @@ export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
 export const auditablePageValues = [
   "pos",
   "inventory",
+  "schedules",
   "dashboard",
   "reports",
   "users",
@@ -39,6 +41,7 @@ export type AuditablePage = (typeof auditablePageValues)[number];
 
 export const auditableEntityTypeValues = [
   "product",
+  "schedule",
   "user",
   "role",
   "order",

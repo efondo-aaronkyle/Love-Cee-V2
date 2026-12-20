@@ -69,6 +69,7 @@ const MODULE_OPTIONS: readonly { value: AuditModuleFilter; label: string }[] = [
   { value: "orders", label: "Orders" },
   { value: "products", label: "Products" },
   { value: "inventory", label: "Inventory" },
+  { value: "schedules", label: "Schedules" },
   { value: "reports", label: "Reports" },
   { value: "users", label: "Staff Users" },
   { value: "roles", label: "Roles" },
@@ -81,6 +82,7 @@ const MODULE_LABELS: Record<string, string> = {
   orders: "Orders",
   products: "Products",
   inventory: "Inventory",
+  schedules: "Schedules",
   reports: "Reports",
   users: "Staff Users",
   roles: "Roles",
@@ -100,11 +102,13 @@ const ACTION_LABELS: Record<string, string> = {
   stock_adjust: "Adjusted Stock",
   void: "Voided",
   checkout: "Completed Sale",
+  complete: "Marked Completed",
 };
 
 const PAGE_PATH_LABELS: Record<string, string> = {
   "/pos": "Point of Sale",
   "/inventory": "Inventory",
+  "/schedules": "Schedules",
   "/dashboard": "Sales Dashboard",
   "/reports": "Reports",
   "/users": "Staff Users",

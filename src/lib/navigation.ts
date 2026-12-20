@@ -7,6 +7,7 @@ import {
 export type NavIconName =
   | "store"
   | "package"
+  | "calendar-days"
   | "layout-dashboard"
   | "receipt-text"
   | "users"
@@ -37,6 +38,14 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     description: "Products, stock levels, and adjustments",
     icon: "package",
     permission: PERMISSIONS.PRODUCTS_VIEW,
+    group: "operations",
+  },
+  {
+    title: "Schedules",
+    href: "/schedules",
+    description: "Deliveries, booth events, and baking prep",
+    icon: "calendar-days",
+    permission: PERMISSIONS.SCHEDULES_VIEW,
     group: "operations",
   },
   {

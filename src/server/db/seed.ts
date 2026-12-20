@@ -5,6 +5,10 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import {
+  formatUtcToShopBusinessDate,
+  shiftBusinessDate,
+} from "../../lib/date-range";
+import {
   ALL_PERMISSIONS,
   PERMISSION_INFO,
   PERMISSIONS,
@@ -49,6 +53,8 @@ const ROLE_DEFINITIONS: readonly {
       PERMISSIONS.ORDERS_VIEW,
       PERMISSIONS.ORDERS_CREATE,
       PERMISSIONS.ORDERS_VOID,
+      PERMISSIONS.SCHEDULES_VIEW,
+      PERMISSIONS.SCHEDULES_MANAGE,
       PERMISSIONS.DASHBOARD_VIEW,
       PERMISSIONS.REPORTS_VIEW,
     ],
@@ -496,8 +502,67 @@ async function main() {
       insertedBoxes += 1;
     }
 
+    // 7. Seed sample upcoming Love Cee schedules (only when schedules table is empty)
+    let insertedSchedules = 0;
+    const existingSchedules = await db
+      .select({ id: schema.schedules.id })
+      .from(schema.schedules)
+      .limit(1);
+
+    if (existingSchedules.length === 0) {
+      const shopTz = process.env.SHOP_TIMEZONE || "Asia/Manila";
+      const todayKey = formatUtcToShopBusinessDate(new Date(), shopTz);
+      const tomorrowKey = shiftBusinessDate(todayKey, 1);
+      const inThreeDaysKey = shiftBusinessDate(todayKey, 3);
+
+      const sampleSchedules: schema.NewSchedule[] = [
+        {
+          title: "Afternoon Cookie Box Delivery — 3 Boxes of 6",
+          eventType: "delivery",
+          status: "upcoming",
+          scheduledDate: todayKey,
+          startTime: "15:00",
+          endTime: "16:30",
+          location: "Makati CBD — Lalamove / Rider Pickup",
+          contactName: "Maria Santos",
+          notes: "2 Mixed Flavors boxes + 1 Classic Box of 6 with gift notes.",
+          remindBeforeHours: 24,
+          createdById: superadminUserId,
+        },
+        {
+          title: "Weekend Pop-Up Booth — Cookie Tasting",
+          eventType: "booth",
+          status: "upcoming",
+          scheduledDate: tomorrowKey,
+          startTime: "10:00",
+          endTime: "19:00",
+          location: "BGC High Street — Booth B12",
+          contactName: "Events Coordinator",
+          notes: "Bring 60 Classic, 40 Red Velvet, 40 S'mores, boxes, and thermal printer.",
+          remindBeforeHours: 48,
+          createdById: superadminUserId,
+        },
+        {
+          title: "Fresh Batch Dough Prep & Restock",
+          eventType: "prep",
+          status: "upcoming",
+          scheduledDate: inThreeDaysKey,
+          startTime: "07:00",
+          endTime: "10:00",
+          location: "Love Cee Kitchen",
+          contactName: null,
+          notes: "Prep dough trays for Classic, Red Velvet, S'mores, and Biscoff flavors.",
+          remindBeforeHours: 24,
+          createdById: superadminUserId,
+        },
+      ];
+
+      await db.insert(schema.schedules).values(sampleSchedules);
+      insertedSchedules = sampleSchedules.length;
+    }
+
     console.log(
-      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products, ${insertedBoxes} newly added cookie boxes.`,
+      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products, ${insertedBoxes} newly added cookie boxes, ${insertedSchedules} newly added schedules.`,
     );
   } finally {
     await connection.end();

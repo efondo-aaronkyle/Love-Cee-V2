@@ -9,6 +9,7 @@ import type {
 const PATH_TO_PAGE: Record<string, AuditablePage> = {
   "/pos": "pos",
   "/inventory": "inventory",
+  "/schedules": "schedules",
   "/dashboard": "dashboard",
   "/reports": "reports",
   "/users": "users",

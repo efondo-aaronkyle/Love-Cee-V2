@@ -12,7 +12,14 @@ import {
 } from "@/lib/permissions";
 import type { AuthActor } from "@/server/auth/session";
 import { getDb, type Database } from "@/server/db";
-import { auditLogs, orders, products, roles, users } from "@/server/db/schema";
+import {
+  auditLogs,
+  orders,
+  products,
+  roles,
+  schedules,
+  users,
+} from "@/server/db/schema";
 
 type AuditExecutor = Pick<Database, "insert">;
 
@@ -21,6 +28,7 @@ export type AuditModule =
   | "dashboard"
   | "products"
   | "inventory"
+  | "schedules"
   | "orders"
   | "reports"
   | "users"
@@ -115,6 +123,12 @@ const PAGE_AUDIT_CONFIG: Record<
     label: "Inventory Management",
     path: "/inventory",
   },
+  schedules: {
+    module: "schedules",
+    permission: PERMISSIONS.SCHEDULES_VIEW,
+    label: "Schedules",
+    path: "/schedules",
+  },
   dashboard: {
     module: "dashboard",
     permission: PERMISSIONS.DASHBOARD_VIEW,
@@ -192,6 +206,32 @@ export async function recordValidatedViewEvent(
       entityId: prod.id,
       summary: `Viewed product ${prod.name} (${prod.sku})`,
       metadata: { sku: prod.sku },
+      ipAddress,
+    });
+  }
+
+  if (input.entityType === "schedule") {
+    if (!hasPermission(actor.permissions, PERMISSIONS.SCHEDULES_VIEW)) {
+      return false;
+    }
+    const [sched] = await db
+      .select({
+        id: schedules.id,
+        title: schedules.title,
+        scheduledDate: schedules.scheduledDate,
+      })
+      .from(schedules)
+      .where(eq(schedules.id, input.entityId))
+      .limit(1);
+    if (!sched) return false;
+
+    return recordViewAuditLog({
+      userId: actor.id,
+      module: "schedules",
+      action: "view",
+      entityId: sched.id,
+      summary: `Viewed schedule "${sched.title}" (${sched.scheduledDate})`,
+      metadata: { scheduledDate: sched.scheduledDate },
       ipAddress,
     });
   }

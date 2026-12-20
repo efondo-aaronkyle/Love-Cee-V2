@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarDays,
   ChevronsUpDown,
   ClipboardList,
   LayoutDashboard,
@@ -25,7 +26,6 @@ import {
   type NavIconName,
   type NavItem,
 } from "@/lib/navigation";
-import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -60,11 +60,12 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { LowStockIndicator } from "./low-stock-indicator";
+import { NotificationCenter } from "./notification-center";
 
 const NAV_ICONS: Record<NavIconName, typeof Store> = {
   store: Store,
   package: Package,
+  "calendar-days": CalendarDays,
   "layout-dashboard": LayoutDashboard,
   "receipt-text": ReceiptText,
   users: Users,
@@ -302,10 +303,6 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const navItems = getAccessibleNavItems(user.permissions);
   const homeHref = getDefaultRouteForPermissions(user.permissions);
-  const canViewStockAlerts = hasPermission(
-    user.permissions,
-    PERMISSIONS.PRODUCTS_VIEW,
-  );
   const activeNavItem = navItems.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
@@ -376,7 +373,7 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <LowStockIndicator enabled={canViewStockAlerts} />
+            <NotificationCenter permissions={user.permissions} />
           </div>
         </header>
 

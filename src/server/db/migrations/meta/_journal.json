@@ -15,6 +15,13 @@
       "when": 1797763067800,
       "tag": "0001_hard_wolfsbane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797783369639,
+      "tag": "0002_mature_black_bolt",
+      "breakpoints": true
     }
   ]
 }
