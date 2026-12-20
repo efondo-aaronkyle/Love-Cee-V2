@@ -3,14 +3,16 @@
 import { useState } from "react";
 import {
   Activity,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
-  FileJson,
+  Eye,
   KeyRound,
   Search,
   Store,
 } from "lucide-react";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   AnimatedContent,
   PAGE_ENTRANCE_PROPS,
@@ -30,10 +32,13 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -55,19 +60,122 @@ import { trackEntityView } from "@/features/audit-logs/lib/track-view";
 import type { AuditModuleFilter } from "@/features/audit-logs/schemas";
 import type { AuditLogItem } from "@/features/audit-logs/types";
 import { formatShopDateTime } from "@/lib/format";
+import { formatMoney } from "@/lib/money";
 
 const MODULE_OPTIONS: readonly { value: AuditModuleFilter; label: string }[] = [
-  { value: "all", label: "All Modules" },
-  { value: "auth", label: "Auth" },
+  { value: "all", label: "All Areas" },
+  { value: "auth", label: "Sign-In" },
   { value: "dashboard", label: "Dashboard" },
   { value: "orders", label: "Orders" },
   { value: "products", label: "Products" },
   { value: "inventory", label: "Inventory" },
   { value: "reports", label: "Reports" },
-  { value: "users", label: "Users" },
+  { value: "users", label: "Staff Users" },
   { value: "roles", label: "Roles" },
   { value: "audit_logs", label: "Audit Logs" },
 ];
+
+const MODULE_LABELS: Record<string, string> = {
+  auth: "Sign-In",
+  dashboard: "Dashboard",
+  orders: "Orders",
+  products: "Products",
+  inventory: "Inventory",
+  reports: "Reports",
+  users: "Staff Users",
+  roles: "Roles",
+  audit_logs: "Audit Logs",
+};
+
+const ACTION_LABELS: Record<string, string> = {
+  page_view: "Visited Page",
+  view: "Viewed",
+  login: "Signed In",
+  logout: "Signed Out",
+  create: "Added",
+  update: "Updated",
+  delete: "Removed",
+  archive: "Archived",
+  deactivate: "Deactivated",
+  stock_adjust: "Adjusted Stock",
+  void: "Voided",
+};
+
+const PAGE_PATH_LABELS: Record<string, string> = {
+  "/pos": "Point of Sale",
+  "/inventory": "Inventory",
+  "/dashboard": "Sales Dashboard",
+  "/reports": "Reports",
+  "/users": "Staff Users",
+  "/roles": "Roles & Permissions",
+  "/audit-logs": "Audit Logs",
+};
+
+const METADATA_KEY_LABELS: Record<string, string> = {
+  page: "Page",
+  path: "Page",
+  receiptNumber: "Receipt Number",
+  orderType: "Order Type",
+  paymentMethod: "Payment Method",
+  totalCents: "Total Amount",
+  subtotalCents: "Subtotal",
+  discountCents: "Discount",
+  itemCount: "Items",
+  sku: "SKU",
+  productName: "Product",
+  stockBefore: "Previous Stock",
+  stockAfter: "New Stock",
+  quantityDelta: "Stock Change",
+  mode: "Adjustment Type",
+  note: "Note",
+  reason: "Reason",
+  roleName: "Role",
+  displayName: "Role Name",
+  permissionCount: "Permissions Enabled",
+  isActive: "Active",
+  target: "Record Type",
+  username: "Username",
+};
+
+function formatModuleLabel(mod: string): string {
+  return MODULE_LABELS[mod] ?? mod.replace(/_/g, " ");
+}
+
+function formatActionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action.replace(/_/g, " ");
+}
+
+function formatMetadataKey(key: string): string {
+  if (METADATA_KEY_LABELS[key]) return METADATA_KEY_LABELS[key];
+  return key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatMetadataValue(key: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") {
+    if (key.endsWith("Cents")) return formatMoney(value);
+    if (key === "quantityDelta" && value > 0) return `+${value}`;
+    return value.toLocaleString("en-PH");
+  }
+  if (typeof value === "string") {
+    if ((key === "page" || key === "path") && PAGE_PATH_LABELS[value]) {
+      return PAGE_PATH_LABELS[value];
+    }
+    if (key === "paymentMethod") {
+      if (value === "gcash") return "GCash";
+      if (value === "cash") return "Cash";
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item)).join(", ") || "—";
+  }
+  return JSON.stringify(value);
+}
 
 export function AuditLogsView() {
   const [search, setSearch] = useState("");
@@ -94,7 +202,11 @@ export function AuditLogsView() {
 
   const selectedModuleLabel =
     MODULE_OPTIONS.find((opt) => opt.value === moduleFilter)?.label ??
-    "All Modules";
+    "All Areas";
+
+  const metadataEntries = inspecting?.metadata
+    ? Object.entries(inspecting.metadata)
+    : [];
 
   return (
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
@@ -105,29 +217,29 @@ export function AuditLogsView() {
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Matching Events"
-          value={summary?.totalMatching ?? 0}
-          hint="Current filter selection"
+          label="Total Events"
+          value={<NumberTicker value={summary?.totalMatching ?? 0} />}
+          hint="Matching your filters"
           icon={<Activity className="size-4" />}
           isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Today's Activity"
-          value={summary?.todayEvents ?? 0}
+          value={<NumberTicker value={summary?.todayEvents ?? 0} />}
           hint="Events recorded today"
           icon={<Clock className="size-4" />}
           isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="Sign-Ins & Sign-Outs"
-          value={summary?.authEvents ?? 0}
+          value={<NumberTicker value={summary?.authEvents ?? 0} />}
           hint="All login and logout activity"
           icon={<KeyRound className="size-4" />}
           isLoading={logsQuery.isLoading}
         />
         <StatCard
           label="POS & Stock Actions"
-          value={summary?.operationalEvents ?? 0}
+          value={<NumberTicker value={summary?.operationalEvents ?? 0} />}
           hint="Orders, products & stock"
           icon={<Store className="size-4" />}
           isLoading={logsQuery.isLoading}
@@ -148,7 +260,7 @@ export function AuditLogsView() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search activity, staff name, or action..."
+              placeholder="Search activity..."
               aria-label="Search audit logs"
               className="h-11 bg-card pl-9"
             />
@@ -163,7 +275,7 @@ export function AuditLogsView() {
               }
             }}
           >
-            <SelectTrigger aria-label="Filter by module" className="h-11 w-36 bg-card">
+            <SelectTrigger aria-label="Filter by area" className="h-11 w-36 bg-card">
               <SelectValue>{selectedModuleLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -190,7 +302,7 @@ export function AuditLogsView() {
           message={
             logsQuery.error instanceof Error
               ? logsQuery.error.message
-              : "Failed to load audit logs."
+              : "Failed to load activity history."
           }
           onRetry={() => logsQuery.refetch()}
         />
@@ -204,16 +316,16 @@ export function AuditLogsView() {
               <TableHeader>
                 <TableRow className="border-b border-border bg-secondary/50 hover:bg-secondary/50">
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Timestamp
+                    Date &amp; Time
                   </TableHead>
                   <TableHead className="h-11 px-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Actor
+                    Staff
                   </TableHead>
                   <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Module / Action
+                    Area / Action
                   </TableHead>
                   <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Summary
+                    Activity
                   </TableHead>
                   <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Details
@@ -254,7 +366,7 @@ export function AuditLogsView() {
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={5} className="p-0">
                       <EmptyState
-                        title="No audit events match your filters"
+                        title="No activity found"
                         description="No activity found for these dates. Try widening the date range or clearing your search."
                         icon={<Activity className="size-4" />}
                       />
@@ -280,12 +392,12 @@ export function AuditLogsView() {
                         ) : null}
                       </TableCell>
                       <TableCell className="px-4 py-3 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
+                        <div className="flex items-center justify-center gap-2">
                           <Badge className="bg-accent text-[11px] font-medium text-accent-foreground hover:bg-accent">
-                            {log.module}
+                            {formatModuleLabel(log.module)}
                           </Badge>
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {log.action}
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {formatActionLabel(log.action)}
                           </span>
                         </div>
                       </TableCell>
@@ -293,7 +405,7 @@ export function AuditLogsView() {
                         <p className="truncate">{log.summary}</p>
                         {log.entityId ? (
                           <p className="font-mono text-[11px] text-muted-foreground">
-                            Entity #{log.entityId}
+                            Record #{log.entityId}
                           </p>
                         ) : null}
                       </TableCell>
@@ -303,15 +415,15 @@ export function AuditLogsView() {
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Inspect audit event #${log.id}`}
-                            title="Inspect details"
+                            aria-label={`View details for event #${log.id}`}
+                            title="View details"
                             onClick={() => {
                               trackEntityView("audit_log", log.id);
                               setInspecting(log);
                             }}
                             className="size-9"
                           >
-                            <FileJson className="size-4" aria-hidden="true" />
+                            <Eye className="size-4" aria-hidden="true" />
                           </Button>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
@@ -365,41 +477,86 @@ export function AuditLogsView() {
           if (!open) setInspecting(null);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg">
-              Audit Event #{inspecting?.id}
+            <DialogTitle className="font-heading text-xl">
+              Activity Details
             </DialogTitle>
             <DialogDescription>{inspecting?.summary}</DialogDescription>
           </DialogHeader>
           {inspecting ? (
-            <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-secondary/40 p-3">
-                <div>
-                  <span className="text-muted-foreground">Actor:</span>{" "}
-                  <strong className="font-medium text-foreground">
-                    {inspecting.actorName ?? "System"}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">When:</span>{" "}
-                  <span className="font-mono tabular-nums">
-                    {formatShopDateTime(inspecting.createdAt)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Module:</span>{" "}
-                  <span className="font-mono">{inspecting.module}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Action:</span>{" "}
-                  <span className="font-mono">{inspecting.action}</span>
-                </div>
-              </div>
-              <pre className="no-scrollbar max-h-72 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground">
-                {JSON.stringify(inspecting.metadata, null, 2)}
-              </pre>
-            </DialogBody>
+            <>
+              <DialogBody className="space-y-3 py-0.5 text-sm">
+                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-secondary/40 p-3.5 text-xs">
+                  <div>
+                    <dt className="text-muted-foreground">Staff</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {inspecting.actorName ?? "System"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Date &amp; Time</dt>
+                    <dd className="mt-0.5 font-mono text-foreground tabular-nums">
+                      {formatShopDateTime(inspecting.createdAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Area</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {formatModuleLabel(inspecting.module)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Action</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {formatActionLabel(inspecting.action)}
+                    </dd>
+                  </div>
+                </dl>
+
+                {metadataEntries.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Additional Details
+                    </p>
+                    <ScrollArea
+                      className={
+                        metadataEntries.length > 5
+                          ? "h-48 rounded-lg border border-border bg-background"
+                          : "rounded-lg border border-border bg-background"
+                      }
+                    >
+                      <dl className="divide-y divide-border/60 px-3.5 py-1 text-xs">
+                        {metadataEntries.map(([key, value]) => (
+                          <div
+                            key={key}
+                            className="flex items-start justify-between gap-4 py-2.5"
+                          >
+                            <dt className="shrink-0 text-muted-foreground">
+                              {formatMetadataKey(key)}
+                            </dt>
+                            <dd className="text-right font-medium break-words text-foreground tabular-nums">
+                              {formatMetadataValue(key, value)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </ScrollArea>
+                  </div>
+                ) : null}
+              </DialogBody>
+
+              <DialogFooter>
+                <InteractiveHoverButton
+                  type="button"
+                  onClick={() => setInspecting(null)}
+                  icon={<Check className="size-4" />}
+                  className="h-11 w-full px-5"
+                >
+                  Done
+                </InteractiveHoverButton>
+              </DialogFooter>
+            </>
           ) : null}
         </DialogContent>
       </Dialog>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { AuditModuleFilter } from "@/features/audit-logs/schemas";
 import type { AuditLogListResponse } from "@/features/audit-logs/types";
 import { apiFetch } from "@/lib/api-client";
@@ -25,6 +25,7 @@ export function useAuditLogs(filters: AuditLogFilterState) {
       page: filters.page,
       pageSize: filters.pageSize,
     }),
+    placeholderData: keepPreviousData,
     queryFn: () => {
       const params = new URLSearchParams();
       if (filters.search.trim()) params.set("search", filters.search.trim());
