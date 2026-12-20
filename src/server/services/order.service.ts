@@ -1,5 +1,9 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, like, lt, or, sql } from "drizzle-orm";
+import {
+  allocateBoxLineTotalCents,
+  calculateCookieBoxUnitPriceCents,
+} from "@/features/cookie-boxes/lib/pricing";
 import type { OrderListQuery } from "@/features/orders/schemas";
 import type {
   OrderHistoryItem,
@@ -8,6 +12,8 @@ import type {
 import type { CreateOrderInput } from "@/features/pos/schemas";
 import type {
   CheckoutResponse,
+  ReceiptBoxFlavor,
+  ReceiptBoxLine,
   ReceiptLineItem,
   ReceiptOrder,
 } from "@/features/pos/types";
@@ -17,7 +23,10 @@ import { addMinorUnits, multiplyMinorUnits } from "@/lib/money";
 import type { AuthActor } from "@/server/auth/session";
 import { getDb, type Database } from "@/server/db";
 import {
+  categories,
+  cookieBoxes,
   inventoryMovements,
+  orderBoxes,
   orderItems,
   orders,
   products,
@@ -103,21 +112,80 @@ async function loadReceiptByOrderId(
     throw new NotFoundError("Order receipt not found");
   }
 
-  const itemRows = await executor
-    .select({
-      id: orderItems.id,
-      productId: orderItems.productId,
-      productSku: orderItems.productSku,
-      productName: orderItems.productName,
-      unitPriceCents: orderItems.unitPriceCents,
-      quantity: orderItems.quantity,
-      lineTotalCents: orderItems.lineTotalCents,
-    })
-    .from(orderItems)
-    .where(eq(orderItems.orderId, orderId))
-    .orderBy(asc(orderItems.id));
+  const [boxRows, itemRows] = await Promise.all([
+    executor
+      .select({
+        id: orderBoxes.id,
+        cookieBoxId: orderBoxes.cookieBoxId,
+        boxName: orderBoxes.boxName,
+        capacity: orderBoxes.capacity,
+        pricingMode: orderBoxes.pricingMode,
+        quantity: orderBoxes.quantity,
+        unitPriceCents: orderBoxes.unitPriceCents,
+        lineTotalCents: orderBoxes.lineTotalCents,
+      })
+      .from(orderBoxes)
+      .where(eq(orderBoxes.orderId, orderId))
+      .orderBy(asc(orderBoxes.id)),
+    executor
+      .select({
+        id: orderItems.id,
+        orderBoxId: orderItems.orderBoxId,
+        productId: orderItems.productId,
+        productSku: orderItems.productSku,
+        productName: orderItems.productName,
+        unitPriceCents: orderItems.unitPriceCents,
+        quantity: orderItems.quantity,
+        lineTotalCents: orderItems.lineTotalCents,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId))
+      .orderBy(asc(orderItems.id)),
+  ]);
 
-  const items: ReceiptLineItem[] = itemRows.map((row) => ({ ...row }));
+  const items: ReceiptLineItem[] = [];
+  const flavorRowsByBoxId = new Map<number, typeof itemRows>();
+
+  for (const row of itemRows) {
+    if (row.orderBoxId === null) {
+      items.push({
+        id: row.id,
+        productId: row.productId,
+        productSku: row.productSku,
+        productName: row.productName,
+        unitPriceCents: row.unitPriceCents,
+        quantity: row.quantity,
+        lineTotalCents: row.lineTotalCents,
+      });
+    } else {
+      const list = flavorRowsByBoxId.get(row.orderBoxId) ?? [];
+      list.push(row);
+      flavorRowsByBoxId.set(row.orderBoxId, list);
+    }
+  }
+
+  const boxes: ReceiptBoxLine[] = boxRows.map((box) => {
+    const childRows = flavorRowsByBoxId.get(box.id) ?? [];
+    const flavors: ReceiptBoxFlavor[] = childRows.map((child) => ({
+      productId: child.productId,
+      productSku: child.productSku,
+      productName: child.productName,
+      quantityPerBox: Math.max(1, Math.round(child.quantity / box.quantity)),
+      totalQuantity: child.quantity,
+    }));
+
+    return {
+      id: box.id,
+      cookieBoxId: box.cookieBoxId,
+      boxName: box.boxName,
+      capacity: box.capacity,
+      pricingMode: box.pricingMode,
+      quantity: box.quantity,
+      unitPriceCents: box.unitPriceCents,
+      lineTotalCents: box.lineTotalCents,
+      flavors,
+    };
+  });
 
   return {
     id: orderRow.id,
@@ -134,6 +202,7 @@ async function loadReceiptByOrderId(
     cashierName: orderRow.cashierName,
     createdAt: orderRow.createdAt.toISOString(),
     items,
+    boxes,
   };
 }
 
@@ -381,16 +450,56 @@ export async function createOrder(
 ): Promise<CheckoutResponse> {
   const db = getDb();
 
-  // Merge duplicate product lines and sort by productId ASC for deterministic row locking.
-  const qtyByProductId = new Map<number, number>();
+  // Merge duplicate loose product lines.
+  const looseQtyByProductId = new Map<number, number>();
   for (const item of input.items) {
-    qtyByProductId.set(
+    looseQtyByProductId.set(
       item.productId,
-      (qtyByProductId.get(item.productId) ?? 0) + item.quantity,
+      (looseQtyByProductId.get(item.productId) ?? 0) + item.quantity,
     );
   }
-  const sortedProductIds = Array.from(qtyByProductId.keys()).sort(
+
+  // Normalize each requested cookie box by merging duplicate flavor entries per box.
+  const normalizedBoxes = input.boxes.map((box) => {
+    const flavorMap = new Map<number, number>();
+    for (const flavor of box.flavors) {
+      flavorMap.set(
+        flavor.productId,
+        (flavorMap.get(flavor.productId) ?? 0) + flavor.quantity,
+      );
+    }
+    return {
+      cookieBoxId: box.cookieBoxId,
+      quantity: box.quantity,
+      flavors: Array.from(flavorMap.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([productId, quantityPerBox]) => ({ productId, quantityPerBox })),
+    };
+  });
+
+  // Compute total combined demand per productId across loose items + all cookie boxes.
+  const totalQtyByProductId = new Map<number, number>(looseQtyByProductId);
+  const boxFlavorProductIds = new Set<number>();
+
+  for (const box of normalizedBoxes) {
+    for (const flavor of box.flavors) {
+      boxFlavorProductIds.add(flavor.productId);
+      const totalNeeded = flavor.quantityPerBox * box.quantity;
+      totalQtyByProductId.set(
+        flavor.productId,
+        (totalQtyByProductId.get(flavor.productId) ?? 0) + totalNeeded,
+      );
+    }
+  }
+
+  const sortedProductIds = Array.from(totalQtyByProductId.keys()).sort(
     (a, b) => a - b,
+  );
+  const sortedLooseProductIds = Array.from(looseQtyByProductId.keys()).sort(
+    (a, b) => a - b,
+  );
+  const uniqueBoxPresetIds = Array.from(
+    new Set(normalizedBoxes.map((b) => b.cookieBoxId)),
   );
 
   return db.transaction(async (tx) => {
@@ -406,7 +515,51 @@ export async function createOrder(
       return { receipt, idempotentReplay: true };
     }
 
-    // 2. Pessimistic row lock sorted by product.id ASC (deadlock-safe)
+    // 2. Validate cookie box presets (when any boxes are ordered)
+    const presetById = new Map<number, typeof cookieBoxes.$inferSelect>();
+    if (uniqueBoxPresetIds.length > 0) {
+      const presetRows = await tx
+        .select()
+        .from(cookieBoxes)
+        .where(inArray(cookieBoxes.id, uniqueBoxPresetIds));
+
+      for (const row of presetRows) {
+        presetById.set(row.id, row);
+      }
+
+      for (const box of normalizedBoxes) {
+        const preset = presetById.get(box.cookieBoxId);
+        if (!preset || !preset.isActive || preset.deletedAt !== null) {
+          throw new ValidationError(
+            preset
+              ? `Cookie box "${preset.name}" is no longer available`
+              : `Cookie box #${box.cookieBoxId} does not exist`,
+          );
+        }
+
+        const totalCookiesInBox = box.flavors.reduce(
+          (sum, f) => sum + f.quantityPerBox,
+          0,
+        );
+        if (totalCookiesInBox !== preset.capacity) {
+          throw new ValidationError(
+            `${preset.name} requires exactly ${preset.capacity} cookies (received ${totalCookiesInBox})`,
+          );
+        }
+
+        if (preset.maxPerFlavor !== null) {
+          for (const flavor of box.flavors) {
+            if (flavor.quantityPerBox > preset.maxPerFlavor) {
+              throw new ValidationError(
+                `${preset.name} allows at most ${preset.maxPerFlavor} cookies per flavor`,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Pessimistic row lock sorted by product.id ASC (deadlock-safe)
     const lockedProducts = await tx
       .select()
       .from(products)
@@ -416,11 +569,33 @@ export async function createOrder(
 
     const productById = new Map(lockedProducts.map((p) => [p.id, p]));
 
-    // 3. Validate availability and stock for every requested item
+    // Confirm cookie box flavors belong to the Cookies category
+    if (boxFlavorProductIds.size > 0) {
+      const [cookiesCategory] = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(eq(categories.slug, "cookies"))
+        .limit(1);
+
+      if (!cookiesCategory) {
+        throw new ValidationError("Cookies category is not configured");
+      }
+
+      for (const flavorProductId of boxFlavorProductIds) {
+        const product = productById.get(flavorProductId);
+        if (product && product.categoryId !== cookiesCategory.id) {
+          throw new ValidationError(
+            `Only cookies can be added to a cookie box ("${product.name}" is not a cookie)`,
+          );
+        }
+      }
+    }
+
+    // 4. Validate availability and combined stock for every requested product
     const shortages: string[] = [];
 
     for (const productId of sortedProductIds) {
-      const requestedQty = qtyByProductId.get(productId) ?? 0;
+      const requestedQty = totalQtyByProductId.get(productId) ?? 0;
       const product = productById.get(productId);
 
       if (!product || !product.isActive || product.deletedAt !== null) {
@@ -445,10 +620,10 @@ export async function createOrder(
       );
     }
 
-    // 4. Compute exact integer minor-unit financials
-    const preparedLines = sortedProductIds.map((productId) => {
+    // 5. Compute exact integer minor-unit financials (server-authoritative)
+    const preparedLooseLines = sortedLooseProductIds.map((productId) => {
       const product = productById.get(productId)!;
-      const quantity = qtyByProductId.get(productId)!;
+      const quantity = looseQtyByProductId.get(productId)!;
       const lineTotalCents = multiplyMinorUnits(product.priceCents, quantity);
       return {
         product,
@@ -457,8 +632,49 @@ export async function createOrder(
       };
     });
 
+    const preparedBoxes = normalizedBoxes.map((box) => {
+      const preset = presetById.get(box.cookieBoxId)!;
+      const flavorPricingLines = box.flavors.map((flavor) => {
+        const product = productById.get(flavor.productId)!;
+        return {
+          product,
+          quantityPerBox: flavor.quantityPerBox,
+          totalQuantity: flavor.quantityPerBox * box.quantity,
+        };
+      });
+
+      const unitPriceCents = calculateCookieBoxUnitPriceCents(
+        preset,
+        flavorPricingLines.map((f) => ({
+          productId: f.product.id,
+          unitPriceCents: f.product.priceCents,
+          quantity: f.quantityPerBox,
+        })),
+      );
+      const lineTotalCents = multiplyMinorUnits(unitPriceCents, box.quantity);
+      const allocatedFlavorTotals = allocateBoxLineTotalCents(
+        lineTotalCents,
+        flavorPricingLines.map((f) => ({
+          unitPriceCents: f.product.priceCents,
+          totalQuantity: f.totalQuantity,
+        })),
+      );
+
+      return {
+        preset,
+        quantity: box.quantity,
+        unitPriceCents,
+        lineTotalCents,
+        flavors: flavorPricingLines.map((f, index) => ({
+          ...f,
+          allocatedLineTotalCents: allocatedFlavorTotals[index] ?? 0,
+        })),
+      };
+    });
+
     const subtotalCents = addMinorUnits(
-      ...preparedLines.map((line) => line.lineTotalCents),
+      ...preparedLooseLines.map((line) => line.lineTotalCents),
+      ...preparedBoxes.map((box) => box.lineTotalCents),
     );
 
     if (input.discountCents > subtotalCents) {
@@ -481,7 +697,7 @@ export async function createOrder(
     const now = new Date();
     const receiptNumber = await generateReceiptNumber(tx, now);
 
-    // 5. Persist order, snapshotted items, stock deductions, movements, and audit log atomically
+    // 6. Persist order, boxes, snapshotted items, stock deductions, movements, and audit log atomically
     const [insertedOrder] = await tx
       .insert(orders)
       .values({
@@ -500,52 +716,107 @@ export async function createOrder(
       })
       .$returningId();
 
-    await tx.insert(orderItems).values(
-      preparedLines.map(({ product, quantity, lineTotalCents }) => ({
-        orderId: insertedOrder.id,
-        productId: product.id,
-        productSku: product.sku,
-        productName: product.name,
-        unitPriceCents: product.priceCents,
-        quantity,
-        lineTotalCents,
-      })),
-    );
+    if (preparedLooseLines.length > 0) {
+      await tx.insert(orderItems).values(
+        preparedLooseLines.map(({ product, quantity, lineTotalCents }) => ({
+          orderId: insertedOrder.id,
+          orderBoxId: null,
+          productId: product.id,
+          productSku: product.sku,
+          productName: product.name,
+          unitPriceCents: product.priceCents,
+          quantity,
+          lineTotalCents,
+        })),
+      );
+    }
 
-    for (const { product, quantity } of preparedLines) {
+    for (const box of preparedBoxes) {
+      const [insertedBox] = await tx
+        .insert(orderBoxes)
+        .values({
+          orderId: insertedOrder.id,
+          cookieBoxId: box.preset.id,
+          boxName: box.preset.name,
+          capacity: box.preset.capacity,
+          pricingMode: box.preset.pricingMode,
+          quantity: box.quantity,
+          unitPriceCents: box.unitPriceCents,
+          lineTotalCents: box.lineTotalCents,
+        })
+        .$returningId();
+
+      await tx.insert(orderItems).values(
+        box.flavors.map(({ product, totalQuantity, allocatedLineTotalCents }) => ({
+          orderId: insertedOrder.id,
+          orderBoxId: insertedBox.id,
+          productId: product.id,
+          productSku: product.sku,
+          productName: product.name,
+          unitPriceCents: product.priceCents,
+          quantity: totalQuantity,
+          lineTotalCents: allocatedLineTotalCents,
+        })),
+      );
+    }
+
+    for (const productId of sortedProductIds) {
+      const product = productById.get(productId)!;
+      const deductedQty = totalQtyByProductId.get(productId)!;
+      const looseQty = looseQtyByProductId.get(productId) ?? 0;
+      const boxedQty = deductedQty - looseQty;
+
       const stockBefore = product.stockQuantity;
-      const stockAfter = stockBefore - quantity;
+      const stockAfter = stockBefore - deductedQty;
 
       await tx
         .update(products)
         .set({ stockQuantity: stockAfter })
         .where(eq(products.id, product.id));
 
+      const movementNote =
+        boxedQty > 0 && looseQty > 0
+          ? `POS sale ${receiptNumber} (${looseQty} loose, ${boxedQty} in cookie box)`
+          : boxedQty > 0
+            ? `POS cookie box sale ${receiptNumber}`
+            : `POS sale ${receiptNumber}`;
+
       await tx.insert(inventoryMovements).values({
         productId: product.id,
         orderId: insertedOrder.id,
         actorId: actor.id,
         type: "sale",
-        quantityDelta: -quantity,
+        quantityDelta: -deductedQty,
         stockBefore,
         stockAfter,
-        note: `POS sale ${receiptNumber}`,
+        note: movementNote,
       });
     }
+
+    const totalPiecesSold = Array.from(totalQtyByProductId.values()).reduce(
+      (sum, qty) => sum + qty,
+      0,
+    );
+    const totalBoxesSold = preparedBoxes.reduce((sum, b) => sum + b.quantity, 0);
 
     await recordAuditLog(tx, {
       userId: actor.id,
       module: "orders",
       action: "checkout",
       entityId: insertedOrder.id,
-      summary: `Completed POS order ${receiptNumber} (${preparedLines.reduce((s, l) => s + l.quantity, 0)} items)`,
+      summary:
+        totalBoxesSold > 0
+          ? `Completed POS order ${receiptNumber} (${totalBoxesSold} ${totalBoxesSold === 1 ? "box" : "boxes"}, ${totalPiecesSold} pcs)`
+          : `Completed POS order ${receiptNumber} (${totalPiecesSold} items)`,
       metadata: {
         receiptNumber,
         paymentMethod: input.paymentMethod,
         subtotalCents,
         discountCents: input.discountCents,
         totalCents,
-        itemCount: preparedLines.length,
+        looseItemCount: preparedLooseLines.length,
+        boxCount: totalBoxesSold,
+        totalPiecesSold,
       },
       ipAddress,
     });
