@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Printer, ShoppingBag } from "lucide-react";
+import { Check, CheckCircle2, Printer, ShoppingBag } from "lucide-react";
 import type { ReceiptOrder } from "@/features/pos/types";
 import { formatShopDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -20,13 +20,19 @@ import {
 
 interface ReceiptDialogProps {
   receipt: ReceiptOrder | null;
+  mode?: "checkout" | "history";
   onClose: () => void;
 }
 
 type PaperWidth = "80mm" | "58mm";
 
-export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
+export function ReceiptDialog({
+  receipt,
+  mode = "checkout",
+  onClose,
+}: ReceiptDialogProps) {
   const [paperWidth, setPaperWidth] = useState<PaperWidth>("80mm");
+  const isHistory = mode === "history";
 
   if (!receipt) {
     return null;
@@ -81,12 +87,14 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
             </div>
           </div>
           <DialogDescription>
-            Print this receipt or start a new order.
+            {isHistory
+              ? "Review or print this order receipt."
+              : "Print this receipt or start a new order."}
           </DialogDescription>
         </DialogHeader>
 
         {/* Printable Thermal Receipt Sheet */}
-        <DialogBody className="py-0.5 print:mx-0 print:max-h-none print:overflow-visible print:px-0">
+        <DialogBody className="max-h-[70vh] py-0.5 print:mx-0 print:max-h-none print:overflow-visible print:px-0">
           <div
             className={cn(
               "mx-auto w-full rounded-lg border border-dashed border-border bg-white p-5 font-mono text-xs text-[#261815] tabular-nums",
@@ -172,7 +180,7 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
               <span>{formatMoney(receipt.totalCents)}</span>
             </div>
             <div className="flex justify-between pt-1">
-              <span className="text-[#63524a]">Tendered ({paymentLabel})</span>
+              <span className="text-[#63524a]">Paid ({paymentLabel})</span>
               <span>{formatMoney(receipt.tenderedCents)}</span>
             </div>
             {receipt.paymentMethod === "cash" ? (
@@ -210,10 +218,16 @@ export function ReceiptDialog({ receipt, onClose }: ReceiptDialogProps) {
           <InteractiveHoverButton
             type="button"
             onClick={onClose}
-            icon={<ShoppingBag className="size-4" />}
+            icon={
+              isHistory ? (
+                <Check className="size-4" />
+              ) : (
+                <ShoppingBag className="size-4" />
+              )
+            }
             className="h-11 w-full px-5 sm:flex-1"
           >
-            New Order
+            {isHistory ? "Done" : "New Order"}
           </InteractiveHoverButton>
         </DialogFooter>
       </DialogContent>

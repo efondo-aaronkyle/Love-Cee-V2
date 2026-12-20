@@ -83,7 +83,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
               <>
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
                   <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    <span>Gross Sales Revenue</span>
+                    <span>Total Sales</span>
                     <Banknote className="size-4 text-primary" aria-hidden="true" />
                   </div>
                   <div>
@@ -94,7 +94,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                       />
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Completed counter orders
+                      From completed orders
                     </p>
                   </div>
                 </div>
@@ -109,14 +109,14 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                       <NumberTicker value={data.kpis.completedOrders} />
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      {data.kpis.voidedOrders} voided in range
+                      {data.kpis.voidedOrders} voided
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
                   <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    <span>Average Order Value</span>
+                    <span>Average Order</span>
                     <TrendingUp className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div>
@@ -127,14 +127,14 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                       />
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Per completed receipt
+                      Average per order
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3.5">
                   <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                    <span>Units Sold</span>
+                    <span>Items Sold</span>
                     <ShoppingBag className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div>
@@ -176,7 +176,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                   Best-Selling Items
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Top 5 menu items by revenue
+                  Top 5 items by total sales
                 </p>
               </div>
 
@@ -188,7 +188,7 @@ export function DashboardView({ permissions }: DashboardViewProps) {
                     <ShoppingBag className="size-3.5" />
                   </IconStack>
                   <p className="text-sm text-muted-foreground">
-                    No item sales in this range yet.
+                    No sales recorded for these dates yet.
                   </p>
                 </div>
               ) : (
