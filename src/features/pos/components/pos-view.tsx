@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Store } from "lucide-react";
+import { Box, Search, Store } from "lucide-react";
 import { toast } from "sonner";
 import {
   AnimatedContent,
@@ -18,19 +18,32 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActiveCookieBoxes } from "@/features/cookie-boxes/hooks/use-cookie-boxes";
+import type { CookieBoxItem } from "@/features/cookie-boxes/types";
 import { useCategories } from "@/features/inventory/hooks/use-inventory";
-import type { ProductItem } from "@/features/inventory/types";
+import type {
+  CategoryOption,
+  ProductItem,
+} from "@/features/inventory/types";
 import { usePosProducts } from "@/features/pos/hooks/use-pos";
-import { useCartStore } from "@/features/pos/store/cart-store";
+import {
+  computeReservedStockByProductId,
+  useCartStore,
+  type CartBoxItem,
+} from "@/features/pos/store/cart-store";
 import type { ReceiptOrder } from "@/features/pos/types";
 import { cn } from "@/lib/utils";
 import { CartPanel } from "./cart-panel";
 import { CheckoutDialog } from "./checkout-dialog";
+import { CookieBoxBuilderDialog } from "./cookie-box-builder-dialog";
 import { ProductCard } from "./product-card";
 import { ReceiptDialog } from "./receipt-dialog";
 
 const EMPTY_PRODUCTS: ProductItem[] = [];
+const EMPTY_CATEGORIES: CategoryOption[] = [];
+const EMPTY_COOKIE_BOXES: CookieBoxItem[] = [];
 const POS_PAGE_SIZE = 9;
 
 export function PosView() {
@@ -39,18 +52,36 @@ export function PosView() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [activeSlide, setActiveSlide] = useState(0);
+  const [boxBuilderOpen, setBoxBuilderOpen] = useState(false);
+  const [editingBox, setEditingBox] = useState<CartBoxItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptOrder | null>(null);
 
   const productsQuery = usePosProducts();
   const categoriesQuery = useCategories();
+  const cookieBoxesQuery = useActiveCookieBoxes();
 
   const cartItems = useCartStore((state) => state.items);
+  const cartBoxes = useCartStore((state) => state.boxes);
   const addItem = useCartStore((state) => state.addItem);
   const syncCatalogStock = useCartStore((state) => state.syncCatalogStock);
 
   const products = productsQuery.data?.items ?? EMPTY_PRODUCTS;
-  const categories = categoriesQuery.data ?? [];
+  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
+  const boxPresets = cookieBoxesQuery.data?.items ?? EMPTY_COOKIE_BOXES;
+
+  const cookieCategory = useMemo(
+    () => categories.find((cat) => cat.slug === "cookies") ?? null,
+    [categories],
+  );
+
+  const cookieProducts = useMemo(() => {
+    if (!cookieCategory) return EMPTY_PRODUCTS;
+    return products.filter(
+      (product) =>
+        product.isActive && product.categoryId === cookieCategory.id,
+    );
+  }, [products, cookieCategory]);
 
   // Keep cart quantities synced when catalog stock refreshes after checkout or restock.
   useEffect(() => {
@@ -85,17 +116,25 @@ export function PosView() {
         target?.tagName === "TEXTAREA" ||
         target?.isContentEditable;
 
-      if (event.key === "/" && !isTyping && !checkoutOpen && !activeReceipt) {
+      if (
+        event.key === "/" &&
+        !isTyping &&
+        !checkoutOpen &&
+        !activeReceipt &&
+        !boxBuilderOpen
+      ) {
         event.preventDefault();
         searchInputRef.current?.focus();
         return;
       }
 
+      const cartState = useCartStore.getState();
       if (
         (event.key === "F9" || (event.ctrlKey && event.key === "Enter")) &&
         !checkoutOpen &&
         !activeReceipt &&
-        useCartStore.getState().items.length > 0
+        !boxBuilderOpen &&
+        (cartState.items.length > 0 || cartState.boxes.length > 0)
       ) {
         event.preventDefault();
         setCheckoutOpen(true);
@@ -104,11 +143,11 @@ export function PosView() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [checkoutOpen, activeReceipt]);
+  }, [checkoutOpen, activeReceipt, boxBuilderOpen]);
 
   const cartQtyByProductId = useMemo(
-    () => new Map(cartItems.map((item) => [item.productId, item.quantity])),
-    [cartItems],
+    () => computeReservedStockByProductId(cartItems, cartBoxes),
+    [cartItems, cartBoxes],
   );
 
   const filteredProducts = useMemo(() => {
@@ -185,58 +224,74 @@ export function PosView() {
               />
             </div>
 
-            <div
-              className="flex flex-wrap gap-2"
-              role="tablist"
-              aria-label="Menu categories"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedCategoryId === "all"}
-                onClick={() => {
-                  setSelectedCategoryId("all");
-                  resetToFirstSlide();
-                }}
-                className={cn(
-                  "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                  selectedCategoryId === "all"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-secondary",
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+                role="tablist"
+                aria-label="Menu categories"
               >
-                All Items
-              </button>
-              {categoriesQuery.isLoading
-                ? Array.from({ length: 4 }).map((_, idx) => (
-                    <Skeleton
-                      key={idx}
-                      className="h-10 w-24 rounded-full"
-                    />
-                  ))
-                : categories.map((category) => {
-                    const active = selectedCategoryId === String(category.id);
-                    return (
-                      <button
-                        key={category.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          setSelectedCategoryId(String(category.id));
-                          resetToFirstSlide();
-                        }}
-                        className={cn(
-                          "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-card text-foreground hover:bg-secondary",
-                        )}
-                      >
-                        {category.name}
-                      </button>
-                    );
-                  })}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCategoryId === "all"}
+                  onClick={() => {
+                    setSelectedCategoryId("all");
+                    resetToFirstSlide();
+                  }}
+                  className={cn(
+                    "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                    selectedCategoryId === "all"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-secondary",
+                  )}
+                >
+                  All Items
+                </button>
+                {categoriesQuery.isLoading
+                  ? Array.from({ length: 4 }).map((_, idx) => (
+                      <Skeleton
+                        key={idx}
+                        className="h-10 w-24 rounded-full"
+                      />
+                    ))
+                  : categories.map((category) => {
+                      const active = selectedCategoryId === String(category.id);
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            setSelectedCategoryId(String(category.id));
+                            resetToFirstSlide();
+                          }}
+                          className={cn(
+                            "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-card text-foreground hover:bg-secondary",
+                          )}
+                        >
+                          {category.name}
+                        </button>
+                      );
+                    })}
+              </div>
+
+              {boxPresets.length > 0 ? (
+                <InteractiveHoverButton
+                  type="button"
+                  onClick={() => {
+                    setEditingBox(null);
+                    setBoxBuilderOpen(true);
+                  }}
+                  icon={<Box className="size-4" />}
+                  className="min-h-10 rounded-full px-5 py-2 shadow-2xs"
+                >
+                  Build Cookie Box
+                </InteractiveHoverButton>
+              ) : null}
             </div>
           </div>
 
@@ -325,8 +380,27 @@ export function PosView() {
         </section>
 
         {/* Right: Isolated Zustand Cart Summary */}
-        <CartPanel onOpenCheckout={() => setCheckoutOpen(true)} />
+        <CartPanel
+          products={products}
+          onEditBox={(box) => {
+            setEditingBox(box);
+            setBoxBuilderOpen(true);
+          }}
+          onOpenCheckout={() => setCheckoutOpen(true)}
+        />
       </div>
+
+      <CookieBoxBuilderDialog
+        open={boxBuilderOpen}
+        onOpenChange={(open) => {
+          setBoxBuilderOpen(open);
+          if (!open) setEditingBox(null);
+        }}
+        presets={boxPresets}
+        cookieProducts={cookieProducts}
+        allProducts={products}
+        editingBox={editingBox}
+      />
 
       <CheckoutDialog
         open={checkoutOpen}
