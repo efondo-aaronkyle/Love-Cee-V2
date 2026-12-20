@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   AnimatedContent,
   PAGE_ENTRANCE_PROPS,
@@ -283,21 +284,21 @@ export function InventoryView({ permissions }: InventoryViewProps) {
       >
         <StatCard
           label="Active Products"
-          value={summary?.activeSkuCount ?? 0}
+          value={<NumberTicker value={summary?.activeSkuCount ?? 0} />}
           hint={`${summary?.totalUnitsInStock ?? 0} total units on hand`}
           icon={<Boxes className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Low Stock"
-          value={summary?.lowStockCount ?? 0}
+          value={<NumberTicker value={summary?.lowStockCount ?? 0} />}
           hint="Running low on stock"
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
         />
         <StatCard
           label="Out of Stock"
-          value={summary?.outOfStockCount ?? 0}
+          value={<NumberTicker value={summary?.outOfStockCount ?? 0} />}
           hint="Not available for sale"
           icon={<AlertTriangle className="size-4" />}
           isLoading={productsQuery.isLoading}
@@ -305,7 +306,10 @@ export function InventoryView({ permissions }: InventoryViewProps) {
         <StatCard
           label="Inventory Valuation"
           value={
-            summary ? formatMoney(summary.totalValuationCents) : formatMoney(0)
+            <NumberTicker
+              value={summary?.totalValuationCents ?? 0}
+              formatter={formatMoney}
+            />
           }
           hint="Total value of active stock"
           icon={<Wallet className="size-4" />}
