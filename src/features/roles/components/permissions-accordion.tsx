@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  CalendarDays,
   ClipboardList,
   LayoutDashboard,
   Package,
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 const MODULE_ICONS: Record<string, typeof Store> = {
   orders: Store,
   products: Package,
+  schedules: CalendarDays,
   dashboard: LayoutDashboard,
   reports: ReceiptText,
   users: Users,

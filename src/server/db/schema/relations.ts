@@ -3,6 +3,7 @@ import { auditLogs } from "./audit";
 import { permissions, rolePermissions, roles, sessions, users } from "./auth";
 import { categories, cookieBoxes, products } from "./catalog";
 import { inventoryMovements, orderBoxes, orderItems, orders } from "./orders";
+import { schedules } from "./schedules";
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -36,6 +37,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   orders: many(orders, { relationName: "cashierOrders" }),
   voidedOrders: many(orders, { relationName: "voidedOrders" }),
   inventoryMovements: many(inventoryMovements),
+  schedules: many(schedules),
   auditLogs: many(auditLogs),
 }));
 
@@ -123,6 +125,13 @@ export const inventoryMovementsRelations = relations(
     }),
   }),
 );
+
+export const schedulesRelations = relations(schedules, ({ one }) => ({
+  createdBy: one(users, {
+    fields: [schedules.createdById],
+    references: [users.id],
+  }),
+}));
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   user: one(users, {

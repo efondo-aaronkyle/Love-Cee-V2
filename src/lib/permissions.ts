@@ -16,6 +16,10 @@ export const PERMISSIONS = {
   ORDERS_CREATE: "orders.create",
   ORDERS_VOID: "orders.void",
 
+  // Schedules & Events
+  SCHEDULES_VIEW: "schedules.view",
+  SCHEDULES_MANAGE: "schedules.manage",
+
   // Analytics & Governance
   DASHBOARD_VIEW: "dashboard.view",
   REPORTS_VIEW: "reports.view",
@@ -41,6 +45,7 @@ export const ALL_PERMISSIONS: readonly PermissionKey[] =
 export const PERMISSION_MODULE_ORDER = [
   "orders",
   "products",
+  "schedules",
   "dashboard",
   "reports",
   "users",
@@ -51,6 +56,7 @@ export const PERMISSION_MODULE_ORDER = [
 export const PERMISSION_MODULE_LABELS: Record<string, string> = {
   orders: "Point of Sale & Orders",
   products: "Inventory & Products",
+  schedules: "Schedules & Events",
   dashboard: "Sales Dashboard",
   reports: "Reports",
   users: "Staff Users",
@@ -101,6 +107,16 @@ export const PERMISSION_INFO: Record<
     module: "products",
     label: "Archive Products",
     description: "Hide products from the POS menu",
+  },
+  [PERMISSIONS.SCHEDULES_VIEW]: {
+    module: "schedules",
+    label: "View Schedules",
+    description: "See delivery dates, booth events, and baking prep plans",
+  },
+  [PERMISSIONS.SCHEDULES_MANAGE]: {
+    module: "schedules",
+    label: "Manage Schedules",
+    description: "Add, edit, complete, or cancel scheduled deliveries and events",
   },
   [PERMISSIONS.DASHBOARD_VIEW]: {
     module: "dashboard",
