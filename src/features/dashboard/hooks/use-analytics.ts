@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { DateRangeValue } from "@/components/shared/date-range-filter";
 import type {
   DashboardSummaryResponse,
@@ -29,6 +34,7 @@ export function useDashboardSummary(range: DateRangeValue) {
       from: range.from,
       to: range.to,
     }),
+    placeholderData: keepPreviousData,
     queryFn: () => {
       const params = buildRangeParams(range);
       const qs = params.toString();
@@ -100,6 +106,7 @@ export function useSalesReport(range: DateRangeValue, enabled = true) {
       to: range.to,
     }),
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params = buildRangeParams(range);
       params.set("type", "sales");
@@ -122,6 +129,7 @@ export function useProductPerformanceReport(
       to: range.to,
     }),
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params = buildRangeParams(range);
       params.set("type", "products");
