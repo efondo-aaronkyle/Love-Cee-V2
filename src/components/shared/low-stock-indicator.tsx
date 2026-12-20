@@ -15,6 +15,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -106,13 +107,14 @@ export function LowStockIndicator({ enabled }: LowStockIndicatorProps) {
             ) : null}
           </div>
           <PopoverDescription className="text-xs">
-            Active items at or below their restock threshold.
+            Items running low or out of stock.
           </PopoverDescription>
         </PopoverHeader>
 
         <Separator />
 
-        <div className="max-h-72 overflow-y-auto p-2">
+        <ScrollArea className={totalAlerts > 4 ? "h-72" : undefined}>
+          <div className="p-2 pr-3">
           {isError ? (
             <p className="p-3 text-center text-xs text-muted-foreground">
               Unable to check stock levels right now.
@@ -145,7 +147,7 @@ export function LowStockIndicator({ enabled }: LowStockIndicatorProps) {
                   All items stocked
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Every active menu item is above threshold.
+                  Every active item has enough stock.
                 </p>
               </div>
             </div>
@@ -182,7 +184,8 @@ export function LowStockIndicator({ enabled }: LowStockIndicatorProps) {
               ))}
             </ul>
           )}
-        </div>
+          </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );
