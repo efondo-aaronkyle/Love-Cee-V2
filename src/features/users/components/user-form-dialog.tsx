@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Save, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Loader2, Save, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { RoleItem } from "@/features/roles/types";
 import {
@@ -63,16 +63,22 @@ function UserFormBody({
   const assignableRoles = roles.filter(
     (role) => actorIsSuperadmin || role.name !== SYSTEM_ROLES.SUPERADMIN,
   );
+  // Default new staff accounts to a non-superadmin role (least privilege) so nobody accidentally assigns Super Admin.
+  const defaultNewRole =
+    assignableRoles.find((role) => role.name === SYSTEM_ROLES.ADMIN) ??
+    assignableRoles.find((role) => role.name !== SYSTEM_ROLES.SUPERADMIN) ??
+    assignableRoles[0];
 
   const [fullName, setFullName] = useState(editingUser?.fullName ?? "");
   const [username, setUsername] = useState(editingUser?.username ?? "");
   const [email, setEmail] = useState(editingUser?.email ?? "");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [roleId, setRoleId] = useState(
     editingUser
       ? String(editingUser.roleId)
-      : assignableRoles[0]
-        ? String(assignableRoles[0].id)
+      : defaultNewRole
+        ? String(defaultNewRole.id)
         : "",
   );
   const [isActive, setIsActive] = useState(editingUser?.isActive ?? true);
@@ -210,16 +216,32 @@ function UserFormBody({
         <Label htmlFor="staff-password">
           {isEditing ? "New Password (Optional)" : "Password"}
         </Label>
-        <Input
-          id="staff-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={
-            isEditing ? "Leave blank to keep current password" : "Min 8 characters"
-          }
-          className="h-10 bg-background"
-        />
+        <div className="relative">
+          <Input
+            id="staff-password"
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={
+              isEditing
+                ? "Leave blank to keep current password"
+                : "At least 8 characters"
+            }
+            className="h-10 bg-background pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute top-1/2 right-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {showPassword ? (
+              <EyeOff className="size-4" aria-hidden="true" />
+            ) : (
+              <Eye className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {isEditing && !isSelf ? (

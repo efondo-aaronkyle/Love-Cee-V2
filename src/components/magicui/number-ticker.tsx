@@ -24,6 +24,7 @@ export function NumberTicker({
   const springValue = useSpring(motionValue, {
     damping: 32,
     stiffness: 180,
+    restDelta: 0.5,
   });
 
   useEffect(() => {
@@ -38,13 +39,23 @@ export function NumberTicker({
 
   useEffect(() => {
     if (shouldReduceMotion) return;
-    const unsubscribe = springValue.on("change", (latest) => {
+    const unsubscribeChange = springValue.on("change", (latest) => {
       if (ref.current) {
-        ref.current.textContent = formatter(Math.round(latest));
+        const displayValue =
+          Math.abs(latest - value) <= 1 ? value : Math.round(latest);
+        ref.current.textContent = formatter(displayValue);
       }
     });
-    return unsubscribe;
-  }, [springValue, formatter, shouldReduceMotion]);
+    const unsubscribeComplete = springValue.on("animationComplete", () => {
+      if (ref.current) {
+        ref.current.textContent = formatter(value);
+      }
+    });
+    return () => {
+      unsubscribeChange();
+      unsubscribeComplete();
+    };
+  }, [springValue, formatter, shouldReduceMotion, value]);
 
   return (
     <span ref={ref} className={className}>

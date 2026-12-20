@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import {
   ALL_PERMISSIONS,
+  PERMISSION_INFO,
   PERMISSIONS,
   SYSTEM_ROLES,
   type PermissionKey,
@@ -22,88 +23,6 @@ if (existsSync(".env")) {
 
 const BCRYPT_ROUNDS = 12;
 
-const PERMISSION_METADATA: Record<
-  PermissionKey,
-  { module: string; description: string }
-> = {
-  [PERMISSIONS.PRODUCTS_VIEW]: {
-    module: "products",
-    description: "View product catalog and stock levels",
-  },
-  [PERMISSIONS.PRODUCTS_CREATE]: {
-    module: "products",
-    description: "Create new menu products",
-  },
-  [PERMISSIONS.PRODUCTS_UPDATE]: {
-    module: "products",
-    description: "Edit product details, pricing, and thresholds",
-  },
-  [PERMISSIONS.PRODUCTS_DELETE]: {
-    module: "products",
-    description: "Archive or deactivate products",
-  },
-  [PERMISSIONS.PRODUCTS_ADJUST_STOCK]: {
-    module: "products",
-    description: "Record stock restocks and inventory adjustments",
-  },
-  [PERMISSIONS.ORDERS_VIEW]: {
-    module: "orders",
-    description: "View order history and printable receipts",
-  },
-  [PERMISSIONS.ORDERS_CREATE]: {
-    module: "orders",
-    description: "Process POS counter orders and deduct stock",
-  },
-  [PERMISSIONS.ORDERS_VOID]: {
-    module: "orders",
-    description: "Void completed orders and restore stock",
-  },
-  [PERMISSIONS.DASHBOARD_VIEW]: {
-    module: "dashboard",
-    description: "View sales KPIs and trend dashboard",
-  },
-  [PERMISSIONS.REPORTS_VIEW]: {
-    module: "reports",
-    description: "View and export sales, product, and inventory reports",
-  },
-  [PERMISSIONS.AUDIT_LOGS_VIEW]: {
-    module: "audit_logs",
-    description: "Inspect immutable system audit logs",
-  },
-  [PERMISSIONS.USERS_VIEW]: {
-    module: "users",
-    description: "View staff accounts",
-  },
-  [PERMISSIONS.USERS_CREATE]: {
-    module: "users",
-    description: "Create new staff accounts",
-  },
-  [PERMISSIONS.USERS_UPDATE]: {
-    module: "users",
-    description: "Update staff accounts and role assignments",
-  },
-  [PERMISSIONS.USERS_DELETE]: {
-    module: "users",
-    description: "Deactivate staff accounts",
-  },
-  [PERMISSIONS.ROLES_VIEW]: {
-    module: "roles",
-    description: "View roles and permission mappings",
-  },
-  [PERMISSIONS.ROLES_CREATE]: {
-    module: "roles",
-    description: "Create custom staff roles",
-  },
-  [PERMISSIONS.ROLES_UPDATE]: {
-    module: "roles",
-    description: "Modify role permissions",
-  },
-  [PERMISSIONS.ROLES_DELETE]: {
-    module: "roles",
-    description: "Delete non-system roles",
-  },
-};
-
 const ROLE_DEFINITIONS: readonly {
   name: SystemRoleName;
   displayName: string;
@@ -113,14 +32,15 @@ const ROLE_DEFINITIONS: readonly {
   {
     name: SYSTEM_ROLES.SUPERADMIN,
     displayName: "Super Admin",
-    description: "Unrestricted ownership across all Love Cee modules and roles",
+    description:
+      "Full access to all Love Cee pages, settings, staff accounts, and roles.",
     permissions: ALL_PERMISSIONS,
   },
   {
     name: SYSTEM_ROLES.ADMIN,
     displayName: "Store Admin",
     description:
-      "Least-privilege store operations: POS counter, inventory restocks, order voids, dashboard, and reports (no user, role, or audit administration)",
+      "Day-to-day store operations: POS sales, inventory updates, order voids, dashboard, and reports.",
     permissions: [
       PERMISSIONS.PRODUCTS_VIEW,
       PERMISSIONS.PRODUCTS_CREATE,
@@ -300,7 +220,7 @@ async function main() {
 
     // 1. Seed permissions (idempotent upsert)
     for (const key of ALL_PERMISSIONS) {
-      const meta = PERMISSION_METADATA[key];
+      const meta = PERMISSION_INFO[key];
       await db
         .insert(schema.permissions)
         .values({

@@ -1,7 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import {
+  AlertTriangle,
+  Ban,
+  Banknote,
+  Boxes,
+  Download,
+  PackageCheck,
+  PackageX,
+  ShoppingBag,
+  Tag,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
@@ -397,6 +409,7 @@ export function ReportsView() {
                 />
               }
               hint={`${salesQuery.data?.summary.completedOrders ?? 0} completed orders`}
+              icon={<Banknote className="size-4 text-primary" />}
               isLoading={salesQuery.isLoading}
             />
             <StatCard
@@ -408,6 +421,7 @@ export function ReportsView() {
                 />
               }
               hint={`${salesQuery.data?.summary.totalUnitsSold ?? 0} items sold`}
+              icon={<TrendingUp className="size-4" />}
               isLoading={salesQuery.isLoading}
             />
             <StatCard
@@ -419,6 +433,7 @@ export function ReportsView() {
                 />
               }
               hint="Discounts given"
+              icon={<Tag className="size-4" />}
               isLoading={salesQuery.isLoading}
             />
             <StatCard
@@ -429,6 +444,7 @@ export function ReportsView() {
                 />
               }
               hint="Not included in sales"
+              icon={<Ban className="size-4" />}
               isLoading={salesQuery.isLoading}
             />
           </div>
@@ -516,6 +532,7 @@ export function ReportsView() {
                 />
               }
               hint="From completed orders"
+              icon={<Banknote className="size-4 text-primary" />}
               isLoading={productQuery.isLoading}
             />
             <StatCard
@@ -524,6 +541,7 @@ export function ReportsView() {
                 <NumberTicker value={productQuery.data?.totalUnitsSold ?? 0} />
               }
               hint="All products combined"
+              icon={<ShoppingBag className="size-4" />}
               isLoading={productQuery.isLoading}
             />
             <StatCard
@@ -532,6 +550,7 @@ export function ReportsView() {
                 <NumberTicker value={productQuery.data?.rows.length ?? 0} />
               }
               hint="Products with at least 1 order"
+              icon={<PackageCheck className="size-4" />}
               isLoading={productQuery.isLoading}
             />
           </div>
@@ -586,6 +605,7 @@ export function ReportsView() {
                 />
               }
               hint={`${inventoryQuery.data?.summary.totalUnits ?? 0} total items on hand`}
+              icon={<Wallet className="size-4" />}
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
@@ -596,6 +616,7 @@ export function ReportsView() {
                 />
               }
               hint="Currently on the menu"
+              icon={<Boxes className="size-4" />}
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
@@ -606,6 +627,7 @@ export function ReportsView() {
                 />
               }
               hint="Running low on stock"
+              icon={<AlertTriangle className="size-4" />}
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
@@ -616,6 +638,7 @@ export function ReportsView() {
                 />
               }
               hint="Needs restock"
+              icon={<PackageX className="size-4" />}
               isLoading={inventoryQuery.isLoading}
             />
           </div>

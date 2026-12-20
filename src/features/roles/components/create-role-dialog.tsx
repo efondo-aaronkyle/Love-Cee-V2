@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Loader2, ShieldPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateRole } from "@/features/roles/hooks/use-roles";
 import type { PermissionCatalogItem } from "@/features/roles/types";
 import { ApiClientError } from "@/lib/api-client";
-import type { PermissionKey } from "@/lib/permissions";
+import { PERMISSIONS, type PermissionKey } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
@@ -20,14 +20,49 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  PermissionsAccordion,
+  groupPermissionsByModule,
+} from "./permissions-accordion";
 
 interface CreateRoleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   permissions: readonly PermissionCatalogItem[];
   onCreated: (roleId: number) => void;
+}
+
+const ROLE_PRESETS: readonly {
+  label: string;
+  permissions: readonly PermissionKey[];
+}[] = [
+  {
+    label: "POS Only",
+    permissions: [
+      PERMISSIONS.PRODUCTS_VIEW,
+      PERMISSIONS.ORDERS_VIEW,
+      PERMISSIONS.ORDERS_CREATE,
+    ],
+  },
+  {
+    label: "Inventory Only",
+    permissions: [
+      PERMISSIONS.PRODUCTS_VIEW,
+      PERMISSIONS.PRODUCTS_CREATE,
+      PERMISSIONS.PRODUCTS_UPDATE,
+      PERMISSIONS.PRODUCTS_ADJUST_STOCK,
+      PERMISSIONS.REPORTS_VIEW,
+    ],
+  },
+];
+
+function toRoleSlug(displayName: string): string {
+  return displayName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
 }
 
 function CreateRoleForm({
@@ -41,10 +76,14 @@ function CreateRoleForm({
 }) {
   const createMutation = useCreateRole();
   const [displayName, setDisplayName] = useState("");
-  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selected, setSelected] = useState<Set<PermissionKey>>(() => new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const groupedPermissions = useMemo(
+    () => groupPermissionsByModule(permissions),
+    [permissions],
+  );
 
   function togglePermission(key: PermissionKey, checked: boolean) {
     setSelected((prev) => {
@@ -55,14 +94,36 @@ function CreateRoleForm({
     });
   }
 
+  function toggleModuleAll(
+    perms: readonly PermissionCatalogItem[],
+    checked: boolean,
+  ) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const perm of perms) {
+        if (checked) next.add(perm.key);
+        else next.delete(perm.key);
+      }
+      return next;
+    });
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 
+    const trimmedName = displayName.trim();
+    const roleSlug = toRoleSlug(trimmedName);
+
+    if (trimmedName.length < 2 || roleSlug.length < 2) {
+      setErrorMessage("Enter a role name with at least 2 letters or numbers.");
+      return;
+    }
+
     try {
       const result = await createMutation.mutateAsync({
-        name: name.trim().toLowerCase(),
-        displayName: displayName.trim(),
+        name: roleSlug,
+        displayName: trimmedName,
         description: description.trim() || null,
         permissionKeys: Array.from(selected),
       });
@@ -81,88 +142,73 @@ function CreateRoleForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       <DialogBody className="space-y-4 py-0.5">
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {errorMessage}
-        </div>
-      ) : null}
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {errorMessage}
+          </div>
+        ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="role-display-name">Display Name</Label>
+          <Label htmlFor="role-display-name">Role Name</Label>
           <Input
             id="role-display-name"
             value={displayName}
-            onChange={(e) => {
-              const val = e.target.value;
-              setDisplayName(val);
-              if (!name) {
-                setName(
-                  val
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "_")
-                    .replace(/^_|_$/g, ""),
-                );
-              }
-            }}
-            placeholder="e.g. Shift Lead"
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="e.g. Cashier or Shift Lead"
             className="h-10 bg-background"
           />
         </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="role-key">Role Key</Label>
-          <Input
-            id="role-key"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="shift_lead"
-            className="h-10 bg-background font-mono"
+          <Label htmlFor="role-description">Description (Optional)</Label>
+          <Textarea
+            id="role-description"
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Short description of what this role does"
+            className="bg-background"
           />
         </div>
-      </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="role-description">Description (Optional)</Label>
-        <Textarea
-          id="role-description"
-          rows={2}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short description of what this role does"
-          className="bg-background"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>Initial Permissions ({selected.size})</Label>
-        <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-background p-3">
-          {permissions.map((perm) => (
-            <div
-              key={perm.key}
-              className="flex items-center justify-between gap-3 py-1"
-            >
-              <div className="min-w-0">
-                <p className="font-mono text-xs font-medium text-foreground">
-                  {perm.key}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {perm.description}
-                </p>
-              </div>
-              <Switch
-                checked={selected.has(perm.key)}
-                onCheckedChange={(checked) =>
-                  togglePermission(perm.key, checked)
-                }
-                aria-label={`Grant ${perm.key}`}
-              />
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label>Permissions ({selected.size} selected)</Label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {ROLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setSelected(new Set(preset.permissions))}
+                  className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary"
+                >
+                  {preset.label}
+                </button>
+              ))}
+              {selected.size > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setSelected(new Set())}
+                  className="rounded-full px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-destructive"
+                >
+                  Clear
+                </button>
+              ) : null}
             </div>
-          ))}
+          </div>
+
+          <PermissionsAccordion
+            groupedPermissions={groupedPermissions}
+            selected={selected}
+            onTogglePermission={togglePermission}
+            onToggleModuleAll={toggleModuleAll}
+            compact
+            scrollAreaClassName="h-60"
+          />
         </div>
-      </div>
       </DialogBody>
 
       <DialogFooter>
@@ -205,10 +251,10 @@ export function CreateRoleDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">
-            Create Custom Role
+            Create New Role
           </DialogTitle>
           <DialogDescription>
-            Name the new role and choose what it can access.
+            Name the new role and turn on what this staff role can access.
           </DialogDescription>
         </DialogHeader>
         {open ? (

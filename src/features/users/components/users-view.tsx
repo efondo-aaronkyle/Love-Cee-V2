@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Search, UserCheck, UserX, Users } from "lucide-react";
 import { toast } from "sonner";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   AnimatedContent,
   PAGE_ENTRANCE_PROPS,
@@ -227,27 +228,30 @@ export function UsersView({
 
       <section className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Total Staff Accounts"
-          value={summary?.totalUsers ?? 0}
+          label="Total Staff"
+          value={<NumberTicker value={summary?.totalUsers ?? 0} />}
+          hint="All registered accounts"
           icon={<Users className="size-4" />}
           isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Active Accounts"
-          value={summary?.activeUsers ?? 0}
+          value={<NumberTicker value={summary?.activeUsers ?? 0} />}
+          hint="Can sign in right now"
           icon={<UserCheck className="size-4" />}
           isLoading={usersQuery.isLoading}
         />
         <StatCard
           label="Deactivated"
-          value={summary?.inactiveUsers ?? 0}
+          value={<NumberTicker value={summary?.inactiveUsers ?? 0} />}
+          hint="Sign-in disabled"
           icon={<UserX className="size-4" />}
           isLoading={usersQuery.isLoading}
         />
       </section>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-sm">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -256,7 +260,7 @@ export function UsersView({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, username, or email…"
+            placeholder="Search staff..."
             aria-label="Search staff users"
             className="h-11 bg-card pl-9"
           />
@@ -294,7 +298,7 @@ export function UsersView({
         }
         onRetry={() => usersQuery.refetch()}
         emptyTitle="No staff accounts found"
-        emptyDescription="Adjust your search filter or add a new staff member."
+        emptyDescription="Try a different search or filter, or add a new staff member."
         emptyIcon={<Users className="size-4" />}
       />
 
@@ -313,7 +317,7 @@ export function UsersView({
           if (!open) setDeactivatingUser(null);
         }}
         title={`Deactivate ${deactivatingUser?.fullName ?? "staff account"}?`}
-        description="Signs this person out right away and blocks future logins. Past orders and activity stay saved."
+        description="Signs this person out right away and stops them from signing in. Past orders and activity stay saved."
         confirmLabel="Deactivate Account"
         icon={UserX}
         isPending={deactivateMutation.isPending}

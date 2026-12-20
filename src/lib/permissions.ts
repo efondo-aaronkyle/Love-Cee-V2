@@ -38,6 +38,127 @@ export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 export const ALL_PERMISSIONS: readonly PermissionKey[] =
   Object.values(PERMISSIONS);
 
+export const PERMISSION_MODULE_ORDER = [
+  "orders",
+  "products",
+  "dashboard",
+  "reports",
+  "users",
+  "roles",
+  "audit_logs",
+] as const;
+
+export const PERMISSION_MODULE_LABELS: Record<string, string> = {
+  orders: "Point of Sale & Orders",
+  products: "Inventory & Products",
+  dashboard: "Sales Dashboard",
+  reports: "Reports",
+  users: "Staff Users",
+  roles: "Roles & Permissions",
+  audit_logs: "Activity History",
+};
+
+export const PERMISSION_INFO: Record<
+  PermissionKey,
+  { module: string; label: string; description: string }
+> = {
+  [PERMISSIONS.ORDERS_CREATE]: {
+    module: "orders",
+    label: "Process POS Sales",
+    description: "Ring up customer orders and deduct stock at checkout",
+  },
+  [PERMISSIONS.ORDERS_VIEW]: {
+    module: "orders",
+    label: "View Orders & Receipts",
+    description: "Browse past orders and print customer receipts",
+  },
+  [PERMISSIONS.ORDERS_VOID]: {
+    module: "orders",
+    label: "Void Orders",
+    description: "Cancel completed orders and return items to stock",
+  },
+  [PERMISSIONS.PRODUCTS_VIEW]: {
+    module: "products",
+    label: "View Inventory",
+    description: "See products, prices, and available stock",
+  },
+  [PERMISSIONS.PRODUCTS_CREATE]: {
+    module: "products",
+    label: "Add Products",
+    description: "Add new items to the menu and inventory",
+  },
+  [PERMISSIONS.PRODUCTS_UPDATE]: {
+    module: "products",
+    label: "Edit Products",
+    description: "Update product details, prices, and low-stock alerts",
+  },
+  [PERMISSIONS.PRODUCTS_ADJUST_STOCK]: {
+    module: "products",
+    label: "Adjust Stock",
+    description: "Restock, deduct, or update product quantities",
+  },
+  [PERMISSIONS.PRODUCTS_DELETE]: {
+    module: "products",
+    label: "Archive Products",
+    description: "Hide products from the POS menu",
+  },
+  [PERMISSIONS.DASHBOARD_VIEW]: {
+    module: "dashboard",
+    label: "View Sales Dashboard",
+    description: "See daily sales summaries, trends, and top items",
+  },
+  [PERMISSIONS.REPORTS_VIEW]: {
+    module: "reports",
+    label: "View & Export Reports",
+    description: "Access sales, product, and stock value reports",
+  },
+  [PERMISSIONS.USERS_VIEW]: {
+    module: "users",
+    label: "View Staff Accounts",
+    description: "See the list of staff accounts and their roles",
+  },
+  [PERMISSIONS.USERS_CREATE]: {
+    module: "users",
+    label: "Add Staff Accounts",
+    description: "Create new staff logins",
+  },
+  [PERMISSIONS.USERS_UPDATE]: {
+    module: "users",
+    label: "Edit Staff Accounts",
+    description: "Update staff details, roles, or reset passwords",
+  },
+  [PERMISSIONS.USERS_DELETE]: {
+    module: "users",
+    label: "Deactivate Staff",
+    description: "Sign staff out and disable their login",
+  },
+  [PERMISSIONS.ROLES_VIEW]: {
+    module: "roles",
+    label: "View Roles",
+    description: "See staff roles and what each role can access",
+  },
+  [PERMISSIONS.ROLES_CREATE]: {
+    module: "roles",
+    label: "Create Roles",
+    description: "Add new custom staff roles",
+  },
+  [PERMISSIONS.ROLES_UPDATE]: {
+    module: "roles",
+    label: "Edit Roles",
+    description: "Rename roles and change their permissions",
+  },
+  [PERMISSIONS.ROLES_DELETE]: {
+    module: "roles",
+    label: "Delete Roles",
+    description: "Remove custom roles with no assigned staff",
+  },
+  [PERMISSIONS.AUDIT_LOGS_VIEW]: {
+    module: "audit_logs",
+    label: "View Activity History",
+    description: "Review staff sign-ins, orders, and system changes",
+  },
+};
+
 const PERMISSION_SET: ReadonlySet<string> = new Set(ALL_PERMISSIONS);
 
 export function isPermissionKey(value: string): value is PermissionKey {
