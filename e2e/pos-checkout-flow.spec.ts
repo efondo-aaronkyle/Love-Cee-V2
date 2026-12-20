@@ -64,7 +64,7 @@ test.describe("POS Checkout -> Inventory -> Order History -> Void -> Audit Logs"
       .getByLabel(/Reason for Voiding/i)
       .fill("Playwright E2E verification cleanup");
     await page
-      .getByRole("button", { name: /Void Order & Restore Stock/i })
+      .getByRole("button", { name: /^Void Order$/i })
       .click();
 
     await expect(orderRow).toContainText(/Voided/i, { timeout: 10_000 });

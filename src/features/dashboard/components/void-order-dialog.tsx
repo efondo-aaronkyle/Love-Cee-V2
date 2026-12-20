@@ -121,9 +121,9 @@ function VoidOrderForm({
               <Ban className="size-4" />
             )
           }
-          className="h-11 w-full px-5 sm:flex-1"
+          className="h-11 w-full px-5 whitespace-nowrap sm:flex-1"
         >
-          {voidMutation.isPending ? "Voiding…" : "Void Order & Restore Stock"}
+          {voidMutation.isPending ? "Voiding…" : "Void Order"}
         </InteractiveHoverButton>
       </DialogFooter>
     </form>

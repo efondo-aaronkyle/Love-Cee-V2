@@ -119,7 +119,7 @@ export function OrderHistorySection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-72">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -131,7 +131,7 @@ export function OrderHistorySection({
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Receipt # or order type…"
+              placeholder="Search receipt or order type..."
               aria-label="Search orders"
               className="h-10 bg-card pl-9 text-sm"
             />
@@ -214,7 +214,7 @@ export function OrderHistorySection({
                     Date &amp; Time
                   </TableHead>
                   <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Cashier / Order Type
+                    Staff / Order Type
                   </TableHead>
                   <TableHead className="h-11 px-4 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     Payment
@@ -271,7 +271,7 @@ export function OrderHistorySection({
                     <TableCell colSpan={7} className="p-0">
                       <EmptyState
                         title="No orders found"
-                        description="Completed counter orders within this date range will appear here."
+                        description="Orders for the selected dates will appear here."
                         icon={<ReceiptText className="size-4" />}
                       />
                     </TableCell>
@@ -398,6 +398,7 @@ export function OrderHistorySection({
 
       <ReceiptDialog
         receipt={viewingReceipt}
+        mode="history"
         onClose={() => setViewingReceipt(null)}
       />
 
