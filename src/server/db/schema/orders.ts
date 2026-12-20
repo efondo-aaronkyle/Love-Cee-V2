@@ -11,7 +11,11 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import { users } from "./auth";
-import { products } from "./catalog";
+import {
+  cookieBoxes,
+  cookieBoxPricingModeValues,
+  products,
+} from "./catalog";
 
 export const orderStatusValues = ["completed", "voided"] as const;
 export type OrderStatus = (typeof orderStatusValues)[number];
@@ -76,6 +80,42 @@ export const orders = mysqlTable(
   ],
 );
 
+export const orderBoxes = mysqlTable(
+  "order_boxes",
+  {
+    id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+    orderId: int("order_id", { unsigned: true })
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    cookieBoxId: int("cookie_box_id", { unsigned: true }).references(
+      () => cookieBoxes.id,
+      { onDelete: "set null" },
+    ),
+    // Snapshotted at purchase time so preset edits never alter past receipts.
+    boxName: varchar("box_name", { length: 120 }).notNull(),
+    capacity: int("capacity", { unsigned: true }).notNull(),
+    pricingMode: mysqlEnum("pricing_mode", cookieBoxPricingModeValues).notNull(),
+    quantity: int("quantity", { unsigned: true }).notNull(),
+    unitPriceCents: int("unit_price_cents", { unsigned: true }).notNull(),
+    lineTotalCents: int("line_total_cents", { unsigned: true }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_order_boxes_order_id").on(table.orderId),
+    index("idx_order_boxes_cookie_box_id").on(table.cookieBoxId),
+    check("chk_order_boxes_capacity_min", sql`${table.capacity} >= 2`),
+    check("chk_order_boxes_quantity_positive", sql`${table.quantity} > 0`),
+    check(
+      "chk_order_boxes_unit_price_non_negative",
+      sql`${table.unitPriceCents} >= 0`,
+    ),
+    check(
+      "chk_order_boxes_line_total_non_negative",
+      sql`${table.lineTotalCents} >= 0`,
+    ),
+  ],
+);
+
 export const orderItems = mysqlTable(
   "order_items",
   {
@@ -83,6 +123,10 @@ export const orderItems = mysqlTable(
     orderId: int("order_id", { unsigned: true })
       .notNull()
       .references(() => orders.id, { onDelete: "restrict" }),
+    orderBoxId: int("order_box_id", { unsigned: true }).references(
+      () => orderBoxes.id,
+      { onDelete: "restrict" },
+    ),
     productId: int("product_id", { unsigned: true })
       .notNull()
       .references(() => products.id, { onDelete: "restrict" }),
@@ -96,6 +140,7 @@ export const orderItems = mysqlTable(
   },
   (table) => [
     index("idx_order_items_order_id").on(table.orderId),
+    index("idx_order_items_order_box_id").on(table.orderBoxId),
     index("idx_order_items_product_id").on(table.productId),
     check("chk_order_items_unit_price_non_negative", sql`${table.unitPriceCents} >= 0`),
     check("chk_order_items_quantity_positive", sql`${table.quantity} > 0`),
@@ -141,6 +186,8 @@ export const inventoryMovements = mysqlTable(
 
 export type Order = typeof orders.$inferSelect;
 export type NewOrder = typeof orders.$inferInsert;
+export type OrderBox = typeof orderBoxes.$inferSelect;
+export type NewOrderBox = typeof orderBoxes.$inferInsert;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type NewOrderItem = typeof orderItems.$inferInsert;
 export type InventoryMovement = typeof inventoryMovements.$inferSelect;

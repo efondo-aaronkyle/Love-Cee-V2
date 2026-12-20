@@ -1,8 +1,8 @@
 import { relations } from "drizzle-orm";
 import { auditLogs } from "./audit";
 import { permissions, rolePermissions, roles, sessions, users } from "./auth";
-import { categories, products } from "./catalog";
-import { inventoryMovements, orderItems, orders } from "./orders";
+import { categories, cookieBoxes, products } from "./catalog";
+import { inventoryMovements, orderBoxes, orderItems, orders } from "./orders";
 
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -59,6 +59,10 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   inventoryMovements: many(inventoryMovements),
 }));
 
+export const cookieBoxesRelations = relations(cookieBoxes, ({ many }) => ({
+  orderBoxes: many(orderBoxes),
+}));
+
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   cashier: one(users, {
     fields: [orders.cashierId],
@@ -70,14 +74,31 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     references: [users.id],
     relationName: "voidedOrders",
   }),
+  boxes: many(orderBoxes),
   items: many(orderItems),
   inventoryMovements: many(inventoryMovements),
+}));
+
+export const orderBoxesRelations = relations(orderBoxes, ({ one, many }) => ({
+  order: one(orders, {
+    fields: [orderBoxes.orderId],
+    references: [orders.id],
+  }),
+  cookieBox: one(cookieBoxes, {
+    fields: [orderBoxes.cookieBoxId],
+    references: [cookieBoxes.id],
+  }),
+  items: many(orderItems),
 }));
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   order: one(orders, {
     fields: [orderItems.orderId],
     references: [orders.id],
+  }),
+  orderBox: one(orderBoxes, {
+    fields: [orderItems.orderBoxId],
+    references: [orderBoxes.id],
   }),
   product: one(products, {
     fields: [orderItems.productId],
