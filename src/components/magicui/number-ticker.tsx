@@ -20,7 +20,7 @@ export function NumberTicker({
 }: NumberTickerProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const shouldReduceMotion = useReducedMotion();
-  const motionValue = useMotionValue(value);
+  const motionValue = useMotionValue(shouldReduceMotion ? value : 0);
   const springValue = useSpring(motionValue, {
     damping: 32,
     stiffness: 180,
