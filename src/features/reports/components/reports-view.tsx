@@ -1,17 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Printer } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   AnimatedContent,
   PAGE_ENTRANCE_PROPS,
@@ -34,6 +26,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { RevenueTrendChart } from "@/features/dashboard/components/revenue-trend-chart";
+import { TopProductsChart } from "./top-products-chart";
 import {
   useInventoryValuationReport,
   useProductPerformanceReport,
@@ -93,7 +86,7 @@ export function ReportsView() {
     () => [
       {
         accessorKey: "date",
-        header: "Business Date",
+        header: "Date",
         cell: ({ row }) => (
           <span className="font-mono text-xs font-medium text-foreground tabular-nums">
             {row.original.date}
@@ -102,7 +95,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "orderCount",
-        header: "Completed Orders",
+        header: "Orders",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
@@ -112,7 +105,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "unitsSold",
-        header: "Units Sold",
+        header: "Items Sold",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
@@ -122,7 +115,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "revenueCents",
-        header: "Revenue",
+        header: "Sales",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
@@ -156,7 +149,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "unitsSold",
-        header: "Units Sold",
+        header: "Items Sold",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
@@ -176,7 +169,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "revenueCents",
-        header: "Gross Revenue",
+        header: "Sales",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
@@ -186,7 +179,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "revenueSharePercent",
-        header: "Share",
+        header: "Sales Share",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -223,7 +216,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "priceCents",
-        header: "Unit Price",
+        header: "Price",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
@@ -248,7 +241,7 @@ export function ReportsView() {
       },
       {
         accessorKey: "valuationCents",
-        header: "Retail Value",
+        header: "Stock Value",
         meta: { align: "center" },
         cell: ({ row }) => (
           <span className="font-mono font-semibold text-foreground tabular-nums">
@@ -347,15 +340,6 @@ export function ReportsView() {
                 <Download className="size-4" aria-hidden="true" />
                 Export CSV
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => window.print()}
-                className="h-10 gap-2 bg-card"
-              >
-                <Printer className="size-4" aria-hidden="true" />
-                Print
-              </Button>
             </div>
           }
         />
@@ -407,37 +391,44 @@ export function ReportsView() {
             <StatCard
               label="Total Sales"
               value={
-                salesQuery.data
-                  ? formatMoney(salesQuery.data.summary.totalRevenueCents)
-                  : formatMoney(0)
+                <NumberTicker
+                  value={salesQuery.data?.summary.totalRevenueCents ?? 0}
+                  formatter={formatMoney}
+                />
               }
               hint={`${salesQuery.data?.summary.completedOrders ?? 0} completed orders`}
               isLoading={salesQuery.isLoading}
             />
             <StatCard
-              label="Average Order Value"
+              label="Average Order"
               value={
-                salesQuery.data
-                  ? formatMoney(salesQuery.data.summary.averageOrderValueCents)
-                  : formatMoney(0)
+                <NumberTicker
+                  value={salesQuery.data?.summary.averageOrderValueCents ?? 0}
+                  formatter={formatMoney}
+                />
               }
-              hint={`${salesQuery.data?.summary.totalUnitsSold ?? 0} units sold`}
+              hint={`${salesQuery.data?.summary.totalUnitsSold ?? 0} items sold`}
               isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Total Discounts"
               value={
-                salesQuery.data
-                  ? formatMoney(salesQuery.data.summary.totalDiscountCents)
-                  : formatMoney(0)
+                <NumberTicker
+                  value={salesQuery.data?.summary.totalDiscountCents ?? 0}
+                  formatter={formatMoney}
+                />
               }
-              hint="Applied at counter"
+              hint="Discounts given"
               isLoading={salesQuery.isLoading}
             />
             <StatCard
               label="Voided Orders"
-              value={salesQuery.data?.summary.voidedOrders ?? 0}
-              hint="Excluded from sales total"
+              value={
+                <NumberTicker
+                  value={salesQuery.data?.summary.voidedOrders ?? 0}
+                />
+              }
+              hint="Not included in sales"
               isLoading={salesQuery.isLoading}
             />
           </div>
@@ -445,7 +436,7 @@ export function ReportsView() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
-                Daily Revenue Breakdown
+                Daily Sales
               </h2>
               {salesQuery.isLoading || !salesQuery.data ? (
                 <ChartSkeleton />
@@ -479,7 +470,10 @@ export function ReportsView() {
                         </p>
                       </div>
                       <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
-                        {formatMoney(item.revenueCents)}
+                        <NumberTicker
+                          value={item.revenueCents}
+                          formatter={formatMoney}
+                        />
                       </span>
                     </li>
                   ))}
@@ -514,25 +508,30 @@ export function ReportsView() {
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
-              label="Item Gross Revenue"
+              label="Product Sales"
               value={
-                productQuery.data
-                  ? formatMoney(productQuery.data.totalRevenueCents)
-                  : formatMoney(0)
+                <NumberTicker
+                  value={productQuery.data?.totalRevenueCents ?? 0}
+                  formatter={formatMoney}
+                />
               }
-              hint="Across completed receipts"
+              hint="From completed orders"
               isLoading={productQuery.isLoading}
             />
             <StatCard
-              label="Total Units Sold"
-              value={productQuery.data?.totalUnitsSold ?? 0}
-              hint="All menu items combined"
+              label="Items Sold"
+              value={
+                <NumberTicker value={productQuery.data?.totalUnitsSold ?? 0} />
+              }
+              hint="All products combined"
               isLoading={productQuery.isLoading}
             />
             <StatCard
-              label="Active Selling SKUs"
-              value={productQuery.data?.rows.length ?? 0}
-              hint="Items with at least 1 sale"
+              label="Products Sold"
+              value={
+                <NumberTicker value={productQuery.data?.rows.length ?? 0} />
+              }
+              hint="Products with at least 1 order"
               isLoading={productQuery.isLoading}
             />
           </div>
@@ -540,81 +539,16 @@ export function ReportsView() {
           {productQuery.isLoading ? (
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
-                Top Products by Revenue
+                Top Products by Sales
               </h2>
               <ChartSkeleton />
             </div>
           ) : productQuery.data && productQuery.data.rows.length > 0 ? (
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-4 font-heading text-base font-semibold text-foreground">
-                Top Products by Revenue
+                Top Products by Sales
               </h2>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={productQuery.data.rows.slice(0, 8).map((row) => ({
-                      ...row,
-                      revenueMajor: fromMinorUnits(row.revenueCents),
-                    }))}
-                    margin={{ top: 8, right: 12, left: 4, bottom: 8 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#e3dac9"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="productName"
-                      tick={{ fontSize: 11, fill: "#63524a" }}
-                      tickLine={false}
-                      axisLine={{ stroke: "#e3dac9" }}
-                      interval={0}
-                      tickFormatter={(val: string) =>
-                        val.length > 14 ? `${val.slice(0, 13)}…` : val
-                      }
-                    />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: "#63524a" }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v: number) =>
-                        `₱${v.toLocaleString("en-PH")}`
-                      }
-                      width={72}
-                    />
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (!active || !payload || payload.length === 0) {
-                          return null;
-                        }
-                        const item = payload[0]
-                          ?.payload as ProductPerformanceRow;
-                        if (!item) return null;
-                        return (
-                          <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-md">
-                            <p className="font-medium text-foreground">
-                              {item.productName}
-                            </p>
-                            <p className="mt-1 font-mono text-sm font-bold text-primary tabular-nums">
-                              {formatMoney(item.revenueCents)}
-                            </p>
-                            <p className="text-muted-foreground tabular-nums">
-                              {item.unitsSold} units ·{" "}
-                              {item.revenueSharePercent.toFixed(1)}% share
-                            </p>
-                          </div>
-                        );
-                      }}
-                    />
-                    <Bar
-                      dataKey="revenueMajor"
-                      fill="#9d1a1f"
-                      radius={[6, 6, 0, 0]}
-                      maxBarSize={48}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <TopProductsChart data={productQuery.data.rows} />
             </div>
           ) : null}
 
@@ -644,31 +578,44 @@ export function ReportsView() {
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              label="Total Retail Valuation"
+              label="Total Stock Value"
               value={
-                inventoryQuery.data
-                  ? formatMoney(inventoryQuery.data.summary.totalValuationCents)
-                  : formatMoney(0)
+                <NumberTicker
+                  value={inventoryQuery.data?.summary.totalValuationCents ?? 0}
+                  formatter={formatMoney}
+                />
               }
-              hint={`${inventoryQuery.data?.summary.totalUnits ?? 0} total units`}
+              hint={`${inventoryQuery.data?.summary.totalUnits ?? 0} total items on hand`}
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Active Products"
-              value={inventoryQuery.data?.summary.activeSkuCount ?? 0}
+              value={
+                <NumberTicker
+                  value={inventoryQuery.data?.summary.activeSkuCount ?? 0}
+                />
+              }
               hint="Currently on the menu"
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
               label="Low-Stock Items"
-              value={inventoryQuery.data?.summary.lowStockCount ?? 0}
+              value={
+                <NumberTicker
+                  value={inventoryQuery.data?.summary.lowStockCount ?? 0}
+                />
+              }
               hint="Running low on stock"
               isLoading={inventoryQuery.isLoading}
             />
             <StatCard
-              label="Out-of-Stock Items"
-              value={inventoryQuery.data?.summary.outOfStockCount ?? 0}
-              hint="Needs immediate restock"
+              label="Out of Stock"
+              value={
+                <NumberTicker
+                  value={inventoryQuery.data?.summary.outOfStockCount ?? 0}
+                />
+              }
+              hint="Needs restock"
               isLoading={inventoryQuery.isLoading}
             />
           </div>

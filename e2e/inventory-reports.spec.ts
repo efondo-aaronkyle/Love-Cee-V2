@@ -61,13 +61,13 @@ test.describe("Inventory CRUD, Live Stock Alerts & Reports", () => {
     await expect(
       page.getByRole("heading", { name: /^Reports$/i }),
     ).toBeVisible();
-    await expect(page.getByText(/Daily Revenue Breakdown/i)).toBeVisible();
+    await expect(page.getByText(/Daily Sales/i)).toBeVisible();
 
     await page.getByRole("tab", { name: /Product Performance/i }).click();
-    await expect(page.getByText(/Item Gross Revenue/i)).toBeVisible();
+    await expect(page.getByText(/Product Sales/i)).toBeVisible();
 
     await page.getByRole("tab", { name: /Inventory Valuation/i }).click();
-    await expect(page.getByText(/Total Retail Valuation/i)).toBeVisible();
+    await expect(page.getByText(/Total Stock Value/i)).toBeVisible();
     await expect(
       page.getByRole("row", { name: /Classic Cookie/i }),
     ).toBeVisible();
