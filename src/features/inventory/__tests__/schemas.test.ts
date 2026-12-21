@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   adjustStockSchema,
   classifyStockStatus,
+  createCategorySchema,
   createProductSchema,
   productFormSchema,
+  slugifyCategoryName,
+  suggestSkuPrefix,
 } from "@/features/inventory/schemas";
 
 describe("classifyStockStatus", () => {
@@ -102,6 +105,35 @@ describe("productFormSchema", () => {
         lowStockThreshold: "5",
         isActive: true,
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("category schemas and SKU prefix helpers", () => {
+  it("generates slugs and 2-letter SKU prefixes cleanly", () => {
+    expect(slugifyCategoryName("Iced Drinks")).toBe("iced-drinks");
+    expect(slugifyCategoryName("  Brownies & Bars! ")).toBe("brownies-bars");
+    expect(suggestSkuPrefix("Brownies")).toBe("BR");
+    expect(suggestSkuPrefix("Iced Drinks")).toBe("ID");
+    expect(suggestSkuPrefix("")).toBe("");
+  });
+
+  it("normalizes category SKU prefix to uppercase and validates bounds", () => {
+    const valid = createCategorySchema.safeParse({
+      name: "Brownies",
+      skuPrefix: "br",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.skuPrefix).toBe("BR");
+    }
+
+    expect(
+      createCategorySchema.safeParse({ name: "X", skuPrefix: "BR" }).success,
+    ).toBe(false);
+    expect(
+      createCategorySchema.safeParse({ name: "Drinks", skuPrefix: "D" })
+        .success,
     ).toBe(false);
   });
 });
