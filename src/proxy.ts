@@ -6,11 +6,14 @@ const SESSION_COOKIE_NAME = "lovecee_session";
 const PROTECTED_PREFIXES = [
   "/pos",
   "/inventory",
+  "/schedules",
+  "/expenses",
   "/dashboard",
   "/reports",
   "/users",
   "/roles",
   "/audit-logs",
+  "/account",
 ];
 
 function isProtectedPath(pathname: string): boolean {
@@ -46,10 +49,13 @@ export const config = {
   matcher: [
     "/pos/:path*",
     "/inventory/:path*",
+    "/schedules/:path*",
+    "/expenses/:path*",
     "/dashboard/:path*",
     "/reports/:path*",
     "/users/:path*",
     "/roles/:path*",
     "/audit-logs/:path*",
+    "/account/:path*",
   ],
 };
