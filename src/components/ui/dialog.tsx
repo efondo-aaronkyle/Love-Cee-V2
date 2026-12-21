@@ -95,7 +95,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-body"
       className={cn(
-        "no-scrollbar -mx-4 max-h-[65vh] overflow-y-auto px-4",
+        "no-scrollbar -mx-4 max-h-[65vh] overflow-y-auto px-4 py-1",
         className
       )}
       {...props}

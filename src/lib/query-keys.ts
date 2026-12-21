@@ -7,6 +7,10 @@ export const queryKeys = {
     all: ["auth"] as const,
     session: () => [...queryKeys.auth.all, "session"] as const,
   },
+  account: {
+    all: ["account"] as const,
+    security: () => [...queryKeys.account.all, "security"] as const,
+  },
   categories: {
     all: ["categories"] as const,
     list: (includeInactive = false) =>

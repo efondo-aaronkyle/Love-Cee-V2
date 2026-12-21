@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronsUpDown,
   ClipboardList,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Package,
@@ -283,6 +284,13 @@ function SidebarAccountMenu({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
+              render={<Link href="/account" />}
+              className="cursor-pointer py-2"
+            >
+              <KeyRound className="size-4" aria-hidden="true" />
+              <span>Account &amp; Security</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
               variant="destructive"
               disabled={isSigningOut}
               onClick={onLogout}
@@ -341,6 +349,7 @@ export function AppShell({ user, children }: AppShellProps) {
       router.refresh();
     } catch {
       toast.error("Sign out failed. Please try again.");
+    } finally {
       setIsSigningOut(false);
     }
   }
@@ -375,7 +384,10 @@ export function AppShell({ user, children }: AppShellProps) {
               <BreadcrumbList className="flex-nowrap">
                 <BreadcrumbItem className="min-w-0">
                   <BreadcrumbPage className="truncate font-heading text-sm font-semibold text-foreground">
-                    {activeNavItem?.title ?? "Workspace"}
+                    {activeNavItem?.title ??
+                      (pathname === "/account"
+                        ? "Account & Security"
+                        : "Workspace")}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
