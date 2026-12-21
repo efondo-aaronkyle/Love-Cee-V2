@@ -1,6 +1,15 @@
 import { relations } from "drizzle-orm";
 import { auditLogs } from "./audit";
-import { permissions, rolePermissions, roles, sessions, users } from "./auth";
+import {
+  authChallenges,
+  permissions,
+  rolePermissions,
+  roles,
+  sessions,
+  userMfaRecoveryCodes,
+  userPasskeys,
+  users,
+} from "./auth";
 import { categories, cookieBoxes, products } from "./catalog";
 import { expenses } from "./expenses";
 import { inventoryMovements, orderBoxes, orderItems, orders } from "./orders";
@@ -35,6 +44,9 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     references: [roles.id],
   }),
   sessions: many(sessions),
+  mfaRecoveryCodes: many(userMfaRecoveryCodes),
+  passkeys: many(userPasskeys),
+  authChallenges: many(authChallenges),
   orders: many(orders, { relationName: "cashierOrders" }),
   voidedOrders: many(orders, { relationName: "voidedOrders" }),
   inventoryMovements: many(inventoryMovements),
@@ -46,6 +58,30 @@ export const usersRelations = relations(users, ({ one, many }) => ({
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, {
     fields: [sessions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const userMfaRecoveryCodesRelations = relations(
+  userMfaRecoveryCodes,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [userMfaRecoveryCodes.userId],
+      references: [users.id],
+    }),
+  }),
+);
+
+export const userPasskeysRelations = relations(userPasskeys, ({ one }) => ({
+  user: one(users, {
+    fields: [userPasskeys.userId],
+    references: [users.id],
+  }),
+}));
+
+export const authChallengesRelations = relations(authChallenges, ({ one }) => ({
+  user: one(users, {
+    fields: [authChallenges.userId],
     references: [users.id],
   }),
 }));

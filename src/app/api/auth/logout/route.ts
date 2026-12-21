@@ -1,4 +1,8 @@
-import { clearSessionCookie } from "@/server/auth/cookies";
+import {
+  clearMfaChallengeCookie,
+  clearPasskeyChallengeCookie,
+  clearSessionCookie,
+} from "@/server/auth/cookies";
 import { assertSameOrigin, getClientIp } from "@/server/auth/origin";
 import { getCurrentActor } from "@/server/auth/session";
 import { okResponse, toErrorResponse } from "@/server/errors/app-error";
@@ -15,6 +19,8 @@ export async function POST(request: Request) {
 
     const response = okResponse({ loggedOut: true });
     clearSessionCookie(response);
+    clearMfaChallengeCookie(response);
+    clearPasskeyChallengeCookie(response);
     return response;
   } catch (error) {
     return toErrorResponse(error);

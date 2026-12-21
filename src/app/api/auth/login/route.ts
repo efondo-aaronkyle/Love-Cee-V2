@@ -1,5 +1,9 @@
 import { loginSchema } from "@/features/auth/schemas";
-import { setSessionCookie } from "@/server/auth/cookies";
+import {
+  clearMfaChallengeCookie,
+  setMfaChallengeCookie,
+  setSessionCookie,
+} from "@/server/auth/cookies";
 import { assertSameOrigin, getClientIp } from "@/server/auth/origin";
 import {
   checkLoginRateLimit,
@@ -41,7 +45,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      const { token, actor } = await loginWithCredentials({
+      const result = await loginWithCredentials({
         identifier: parsed.data.identifier,
         password: parsed.data.password,
         ipAddress,
@@ -50,17 +54,29 @@ export async function POST(request: Request) {
 
       clearLoginRateLimit(rateKey);
 
+      if (result.mfaRequired) {
+        const response = okResponse({
+          mfaRequired: true as const,
+          methods: result.methods,
+          userHint: result.userHint,
+        });
+        setMfaChallengeCookie(response, result.challengeToken);
+        return response;
+      }
+
       const response = okResponse({
+        mfaRequired: false as const,
         user: {
-          id: actor.id,
-          fullName: actor.fullName,
-          username: actor.username,
-          email: actor.email,
-          role: actor.role,
-          permissions: actor.permissions,
+          id: result.actor.id,
+          fullName: result.actor.fullName,
+          username: result.actor.username,
+          email: result.actor.email,
+          role: result.actor.role,
+          permissions: result.actor.permissions,
         },
       });
-      setSessionCookie(response, token);
+      clearMfaChallengeCookie(response);
+      setSessionCookie(response, result.token);
       return response;
     } catch (authError) {
       recordFailedLoginAttempt(rateKey);
