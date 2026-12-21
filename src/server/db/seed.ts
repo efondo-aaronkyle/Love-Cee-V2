@@ -110,9 +110,9 @@ function readSuperadminSeedFromEnv(): SuperadminSeedConfig {
 }
 
 const SEED_CATEGORIES = [
-  { name: "Cookies", slug: "cookies", sortOrder: 1 },
-  { name: "Cheesecakes", slug: "cheesecakes", sortOrder: 2 },
-  { name: "Puddings", slug: "puddings", sortOrder: 3 },
+  { name: "Cookies", slug: "cookies", skuPrefix: "CK", sortOrder: 1 },
+  { name: "Cheesecakes", slug: "cheesecakes", skuPrefix: "CC", sortOrder: 2 },
+  { name: "Puddings", slug: "puddings", skuPrefix: "PD", sortOrder: 3 },
 ] as const;
 
 const SEED_PRODUCTS = [
@@ -406,13 +406,13 @@ async function main() {
         .values({
           name: cat.name,
           slug: cat.slug,
+          skuPrefix: cat.skuPrefix,
           sortOrder: cat.sortOrder,
           isActive: true,
         })
         .onDuplicateKeyUpdate({
           set: {
-            name: cat.name,
-            sortOrder: cat.sortOrder,
+            skuPrefix: cat.skuPrefix,
           },
         });
 

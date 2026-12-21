@@ -23,6 +23,7 @@ export const categories = mysqlTable(
     id: int("id", { unsigned: true }).autoincrement().primaryKey(),
     name: varchar("name", { length: 80 }).notNull(),
     slug: varchar("slug", { length: 80 }).notNull(),
+    skuPrefix: varchar("sku_prefix", { length: 8 }),
     sortOrder: int("sort_order", { unsigned: true }).default(0).notNull(),
     isActive: boolean("is_active").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -31,6 +32,7 @@ export const categories = mysqlTable(
   (table) => [
     uniqueIndex("uq_categories_name").on(table.name),
     uniqueIndex("uq_categories_slug").on(table.slug),
+    uniqueIndex("uq_categories_sku_prefix").on(table.skuPrefix),
   ],
 );
 
