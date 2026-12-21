@@ -31,23 +31,25 @@ test.describe("Authentication & Granular RBAC", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("signs in as superadmin, shows all modules + live low-stock badge, and logs out cleanly", async ({
+  test("signs in as superadmin, lands on Dashboard, shows all modules + notifications, and logs out cleanly", async ({
     page,
   }) => {
     await loginAsSuperadmin(page);
 
-    await expect(page).toHaveURL(/\/pos/);
+    await expect(page).toHaveURL(/\/dashboard/);
     await expect(
-      page.getByRole("heading", { name: /Point of Sale/i }),
+      page.getByRole("heading", { name: /Sales Dashboard/i }),
     ).toBeVisible();
 
-    // Verify all 7 navigation modules are accessible for superadmin
+    // Verify all 9 navigation modules are accessible for superadmin
     const nav = page.getByRole("navigation", { name: /Main navigation/i });
     for (const label of [
+      "Dashboard",
+      "Expenses",
+      "Reports",
       "Point of Sale",
       "Inventory",
-      "Dashboard",
-      "Reports",
+      "Schedules",
       "Users",
       "Roles & Permissions",
       "Audit Logs",
@@ -55,11 +57,11 @@ test.describe("Authentication & Granular RBAC", () => {
       await expect(nav.getByRole("link", { name: label })).toBeVisible();
     }
 
-    // Verify live Low-Stock Monitor popover opens cleanly
+    // Verify header Notification Center popover opens cleanly
     await page
-      .getByRole("button", { name: /low stock alert|Inventory stock healthy/i })
+      .getByRole("button", { name: /notifications/i })
       .click();
-    await expect(page.getByText(/Low-Stock Monitor/i)).toBeVisible();
+    await expect(page.getByText(/^Notifications$/i)).toBeVisible();
 
     await logoutCurrentUser(page);
   });
@@ -92,12 +94,19 @@ test.describe("Authentication & Granular RBAC", () => {
 
     await logoutCurrentUser(page);
 
-    // 2. Store Admin signs in: operational modules visible, admin/governance modules restricted
+    // 2. Store Admin signs in: lands on Dashboard, operational modules visible, admin/governance modules restricted
     await loginAs(page, adminUsername, adminPassword);
-    await expect(page).toHaveURL(/\/pos/);
+    await expect(page).toHaveURL(/\/dashboard/);
 
     const nav = page.getByRole("navigation", { name: /Main navigation/i });
-    for (const allowed of ["Point of Sale", "Inventory", "Dashboard", "Reports"]) {
+    for (const allowed of [
+      "Dashboard",
+      "Expenses",
+      "Reports",
+      "Point of Sale",
+      "Inventory",
+      "Schedules",
+    ]) {
       await expect(nav.getByRole("link", { name: allowed })).toBeVisible();
     }
     for (const denied of ["Users", "Roles & Permissions", "Audit Logs"]) {
