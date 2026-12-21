@@ -1,9 +1,13 @@
 import {
+  bigint,
   boolean,
   index,
   int,
+  json,
+  mysqlEnum,
   mysqlTable,
   primaryKey,
+  text,
   timestamp,
   uniqueIndex,
   varchar,
@@ -69,6 +73,10 @@ export const users = mysqlTable(
     username: varchar("username", { length: 64 }).notNull(),
     email: varchar("email", { length: 191 }).notNull(),
     passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+    totpSecretEncrypted: varchar("totp_secret_encrypted", { length: 255 }),
+    totpEnabled: boolean("totp_enabled").default(false).notNull(),
+    totpEnabledAt: timestamp("totp_enabled_at"),
+    totpLastUsedStep: int("totp_last_used_step", { unsigned: true }),
     isActive: boolean("is_active").default(true).notNull(),
     lastLoginAt: timestamp("last_login_at"),
     deletedAt: timestamp("deleted_at"),
@@ -102,9 +110,71 @@ export const sessions = mysqlTable(
   ],
 );
 
+export const userMfaRecoveryCodes = mysqlTable(
+  "user_mfa_recovery_codes",
+  {
+    id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+    userId: int("user_id", { unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: varchar("code_hash", { length: 255 }).notNull(),
+    usedAt: timestamp("used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_mfa_recovery_user_used").on(table.userId, table.usedAt),
+  ],
+);
+
+export const userPasskeys = mysqlTable(
+  "user_passkeys",
+  {
+    id: varchar("id", { length: 255 }).primaryKey(),
+    userId: int("user_id", { unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    publicKey: text("public_key").notNull(),
+    counter: bigint("counter", { mode: "number", unsigned: true })
+      .default(0)
+      .notNull(),
+    deviceType: varchar("device_type", { length: 32 }).notNull(),
+    backedUp: boolean("backed_up").default(false).notNull(),
+    transports: json("transports").$type<string[]>(),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("idx_user_passkeys_user_id").on(table.userId)],
+);
+
+export const authChallenges = mysqlTable(
+  "auth_challenges",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: int("user_id", { unsigned: true }).references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    purpose: mysqlEnum("purpose", [
+      "passkey_register",
+      "passkey_login",
+    ]).notNull(),
+    challenge: varchar("challenge", { length: 255 }).notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    consumedAt: timestamp("consumed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_auth_challenges_purpose_exp").on(table.purpose, table.expiresAt),
+    index("idx_auth_challenges_user_id").on(table.userId),
+  ],
+);
+
 export type Role = typeof roles.$inferSelect;
 export type NewRole = typeof roles.$inferInsert;
 export type Permission = typeof permissions.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
+export type UserMfaRecoveryCode = typeof userMfaRecoveryCodes.$inferSelect;
+export type UserPasskey = typeof userPasskeys.$inferSelect;
+export type AuthChallenge = typeof authChallenges.$inferSelect;
