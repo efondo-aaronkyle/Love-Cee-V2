@@ -1,6 +1,7 @@
 import "server-only";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import mysql, { type Pool } from "mysql2/promise";
+import { prepareMysqlConnectionParams } from "@/lib/db-connection";
 import { getServerEnv } from "@/lib/env";
 import * as schema from "./schema";
 
@@ -17,11 +18,18 @@ function getPool(): Pool {
   }
 
   const { DATABASE_URL } = getServerEnv();
+  const { uri, ssl } = prepareMysqlConnectionParams(
+    DATABASE_URL,
+    process.env.DATABASE_SSL,
+  );
   const pool = mysql.createPool({
-    uri: DATABASE_URL,
+    uri,
+    ...(ssl ? { ssl } : {}),
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: process.env.VERCEL ? 5 : 10,
     queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
     timezone: "Z",
     decimalNumbers: true,
   });

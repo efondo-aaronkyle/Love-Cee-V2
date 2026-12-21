@@ -8,6 +8,7 @@ import {
   formatUtcToShopBusinessDate,
   shiftBusinessDate,
 } from "../../lib/date-range";
+import { prepareMysqlConnectionParams } from "../../lib/db-connection";
 import {
   ALL_PERMISSIONS,
   PERMISSION_INFO,
@@ -259,8 +260,13 @@ async function main() {
     throw new Error("DATABASE_URL must be set before running db:seed");
   }
 
+  const { uri, ssl } = prepareMysqlConnectionParams(
+    databaseUrl,
+    process.env.DATABASE_SSL,
+  );
   const connection = await mysql.createConnection({
-    uri: databaseUrl,
+    uri,
+    ...(ssl ? { ssl } : {}),
     timezone: "Z",
   });
 
