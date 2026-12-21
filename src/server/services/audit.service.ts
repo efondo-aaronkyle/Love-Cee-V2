@@ -14,6 +14,7 @@ import type { AuthActor } from "@/server/auth/session";
 import { getDb, type Database } from "@/server/db";
 import {
   auditLogs,
+  expenses,
   orders,
   products,
   roles,
@@ -29,6 +30,7 @@ export type AuditModule =
   | "products"
   | "inventory"
   | "schedules"
+  | "expenses"
   | "orders"
   | "reports"
   | "users"
@@ -128,6 +130,12 @@ const PAGE_AUDIT_CONFIG: Record<
     permission: PERMISSIONS.SCHEDULES_VIEW,
     label: "Schedules",
     path: "/schedules",
+  },
+  expenses: {
+    module: "expenses",
+    permission: PERMISSIONS.EXPENSES_VIEW,
+    label: "Expenses",
+    path: "/expenses",
   },
   dashboard: {
     module: "dashboard",
@@ -232,6 +240,33 @@ export async function recordValidatedViewEvent(
       entityId: sched.id,
       summary: `Viewed schedule "${sched.title}" (${sched.scheduledDate})`,
       metadata: { scheduledDate: sched.scheduledDate },
+      ipAddress,
+    });
+  }
+
+  if (input.entityType === "expense") {
+    if (!hasPermission(actor.permissions, PERMISSIONS.EXPENSES_VIEW)) {
+      return false;
+    }
+    const [exp] = await db
+      .select({
+        id: expenses.id,
+        title: expenses.title,
+        expenseDate: expenses.expenseDate,
+        amountCents: expenses.amountCents,
+      })
+      .from(expenses)
+      .where(eq(expenses.id, input.entityId))
+      .limit(1);
+    if (!exp) return false;
+
+    return recordViewAuditLog({
+      userId: actor.id,
+      module: "expenses",
+      action: "view",
+      entityId: exp.id,
+      summary: `Viewed expense "${exp.title}" (${exp.expenseDate})`,
+      metadata: { expenseDate: exp.expenseDate, amountCents: exp.amountCents },
       ipAddress,
     });
   }

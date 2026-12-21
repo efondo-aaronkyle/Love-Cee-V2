@@ -9,6 +9,7 @@ export type NavIconName =
   | "package"
   | "calendar-days"
   | "layout-dashboard"
+  | "wallet"
   | "receipt-text"
   | "users"
   | "shield-check"
@@ -24,6 +25,30 @@ export interface NavItem {
 }
 
 export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    description: "Sales KPIs and order history",
+    icon: "layout-dashboard",
+    permission: PERMISSIONS.DASHBOARD_VIEW,
+    group: "insights",
+  },
+  {
+    title: "Expenses",
+    href: "/expenses",
+    description: "Bakery costs and net profit tracking",
+    icon: "wallet",
+    permission: PERMISSIONS.EXPENSES_VIEW,
+    group: "insights",
+  },
+  {
+    title: "Reports",
+    href: "/reports",
+    description: "Sales, product, and valuation reports",
+    icon: "receipt-text",
+    permission: PERMISSIONS.REPORTS_VIEW,
+    group: "insights",
+  },
   {
     title: "Point of Sale",
     href: "/pos",
@@ -47,22 +72,6 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     icon: "calendar-days",
     permission: PERMISSIONS.SCHEDULES_VIEW,
     group: "operations",
-  },
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    description: "Sales KPIs and order history",
-    icon: "layout-dashboard",
-    permission: PERMISSIONS.DASHBOARD_VIEW,
-    group: "insights",
-  },
-  {
-    title: "Reports",
-    href: "/reports",
-    description: "Sales, product, and valuation reports",
-    icon: "receipt-text",
-    permission: PERMISSIONS.REPORTS_VIEW,
-    group: "insights",
   },
   {
     title: "Users",

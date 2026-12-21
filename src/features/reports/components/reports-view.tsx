@@ -9,6 +9,7 @@ import {
   Download,
   PackageCheck,
   PackageX,
+  Receipt,
   ShoppingBag,
   Tag,
   TrendingUp,
@@ -37,6 +38,7 @@ import {
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { formatSignedMoney } from "@/features/expenses/lib/format";
 import { RevenueTrendChart } from "@/features/dashboard/components/revenue-trend-chart";
 import { TopProductsChart } from "./top-products-chart";
 import {
@@ -399,7 +401,7 @@ export function ReportsView() {
           delay={0.08}
           className="space-y-6"
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard
               label="Total Sales"
               value={
@@ -410,6 +412,30 @@ export function ReportsView() {
               }
               hint={`${salesQuery.data?.summary.completedOrders ?? 0} completed orders`}
               icon={<Banknote className="size-4 text-primary" />}
+              isLoading={salesQuery.isLoading}
+            />
+            <StatCard
+              label="Total Expenses"
+              value={
+                <NumberTicker
+                  value={salesQuery.data?.summary.totalExpensesCents ?? 0}
+                  formatter={formatMoney}
+                />
+              }
+              hint="Bakery costs in period"
+              icon={<Receipt className="size-4" />}
+              isLoading={salesQuery.isLoading}
+            />
+            <StatCard
+              label="Net Profit"
+              value={
+                <NumberTicker
+                  value={salesQuery.data?.summary.netProfitCents ?? 0}
+                  formatter={formatSignedMoney}
+                />
+              }
+              hint={`${(salesQuery.data?.summary.profitMarginPercent ?? 0).toFixed(1)}% profit margin`}
+              icon={<Wallet className="size-4 text-status-healthy" />}
               isLoading={salesQuery.isLoading}
             />
             <StatCard

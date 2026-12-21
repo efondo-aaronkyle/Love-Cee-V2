@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import { auditLogs } from "./audit";
 import { permissions, rolePermissions, roles, sessions, users } from "./auth";
 import { categories, cookieBoxes, products } from "./catalog";
+import { expenses } from "./expenses";
 import { inventoryMovements, orderBoxes, orderItems, orders } from "./orders";
 import { schedules } from "./schedules";
 
@@ -38,6 +39,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   voidedOrders: many(orders, { relationName: "voidedOrders" }),
   inventoryMovements: many(inventoryMovements),
   schedules: many(schedules),
+  expenses: many(expenses),
   auditLogs: many(auditLogs),
 }));
 
@@ -129,6 +131,13 @@ export const inventoryMovementsRelations = relations(
 export const schedulesRelations = relations(schedules, ({ one }) => ({
   createdBy: one(users, {
     fields: [schedules.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const expensesRelations = relations(expenses, ({ one }) => ({
+  recordedBy: one(users, {
+    fields: [expenses.recordedById],
     references: [users.id],
   }),
 }));

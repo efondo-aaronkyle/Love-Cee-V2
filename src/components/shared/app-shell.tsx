@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Store,
   Users,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { trackPageViewByPath } from "@/features/audit-logs/lib/track-view";
@@ -67,6 +68,7 @@ const NAV_ICONS: Record<NavIconName, typeof Store> = {
   package: Package,
   "calendar-days": CalendarDays,
   "layout-dashboard": LayoutDashboard,
+  wallet: Wallet,
   "receipt-text": ReceiptText,
   users: Users,
   "shield-check": ShieldCheck,
@@ -80,8 +82,8 @@ const GROUP_LABELS: Record<NavItem["group"], string> = {
 };
 
 const GROUP_ORDER: readonly NavItem["group"][] = [
-  "operations",
   "insights",
+  "operations",
   "administration",
 ];
 

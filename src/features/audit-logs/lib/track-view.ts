@@ -10,6 +10,7 @@ const PATH_TO_PAGE: Record<string, AuditablePage> = {
   "/pos": "pos",
   "/inventory": "inventory",
   "/schedules": "schedules",
+  "/expenses": "expenses",
   "/dashboard": "dashboard",
   "/reports": "reports",
   "/users": "users",
