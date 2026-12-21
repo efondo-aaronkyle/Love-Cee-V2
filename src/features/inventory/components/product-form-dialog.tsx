@@ -163,12 +163,9 @@ export function ProductFormDialog({
     (c) => String(c.id) === selectedCategoryId,
   );
   const selectedCategoryLabel = selectedCategory?.name ?? "Select category";
-  const skuPlaceholder =
-    selectedCategory?.slug === "cheesecakes"
-      ? "LC-CC-004"
-      : selectedCategory?.slug === "puddings"
-        ? "LC-PD-003"
-        : "LC-CK-006";
+  const skuPlaceholder = selectedCategory?.skuPrefix
+    ? `LC-${selectedCategory.skuPrefix}-001`
+    : "LC-CK-001";
 
   return (
     <Dialog
@@ -250,7 +247,7 @@ export function ProductFormDialog({
                 ) : null}
               </div>
             </div>
-            <SkuFormatHint className="text-[11px]" />
+            <SkuFormatHint categories={categories} className="text-[11px]" />
           </div>
 
           <div className="space-y-1.5">

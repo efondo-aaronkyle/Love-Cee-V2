@@ -189,3 +189,64 @@ export const productFormSchema = z.object({
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
+
+/**
+ * Generates a URL-safe slug from a category name (e.g. "Iced Drinks" -> "iced-drinks").
+ */
+export function slugifyCategoryName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+/**
+ * Suggests a crisp 2-letter uppercase SKU prefix from a category name
+ * (e.g. "Brownies" -> "BR", "Iced Drinks" -> "ID").
+ */
+export function suggestSkuPrefix(name: string): string {
+  const words = name
+    .trim()
+    .replace(/[^A-Za-z0-9\s]+/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (words.length === 0) return "";
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return words[0].slice(0, 2).toUpperCase();
+}
+
+const skuPrefixField = z
+  .string()
+  .trim()
+  .min(2, "SKU code must be 2–6 letters or numbers")
+  .max(6, "SKU code must be 2–6 letters or numbers")
+  .regex(/^[A-Za-z0-9]+$/, "SKU code may only use letters and numbers")
+  .transform((val) => val.toUpperCase());
+
+export const createCategorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Category name must be at least 2 characters")
+    .max(80, "Category name must be 80 characters or fewer"),
+  skuPrefix: skuPrefixField,
+});
+
+export const updateCategorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Category name must be at least 2 characters")
+    .max(80, "Category name must be 80 characters or fewer")
+    .optional(),
+  skuPrefix: skuPrefixField.optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;

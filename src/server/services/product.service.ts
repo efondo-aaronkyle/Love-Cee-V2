@@ -8,7 +8,6 @@ import {
   type UpdateProductInput,
 } from "@/features/inventory/schemas";
 import type {
-  CategoryOption,
   InventoryMovementItem,
   InventorySummaryMetrics,
   ProductItem,
@@ -29,19 +28,7 @@ import {
 } from "@/server/errors/app-error";
 import { recordAuditLog } from "@/server/services/audit.service";
 
-export async function listCategories(): Promise<CategoryOption[]> {
-  const db = getDb();
-  return db
-    .select({
-      id: categories.id,
-      name: categories.name,
-      slug: categories.slug,
-      sortOrder: categories.sortOrder,
-    })
-    .from(categories)
-    .where(eq(categories.isActive, true))
-    .orderBy(asc(categories.sortOrder), asc(categories.name));
-}
+export { listCategories } from "@/server/services/category.service";
 
 export async function listProducts(
   query: ProductListQuery,

@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Tags,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -51,6 +52,7 @@ import {
   type PermissionKey,
 } from "@/lib/permissions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
+import { CategoryManagerDialog } from "./category-manager-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
 import { SkuFormatHint } from "./sku-format-hint";
 
@@ -78,6 +80,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
   const [status, setStatus] = useState<ProductStatusFilter>("active");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [adjustingProduct, setAdjustingProduct] = useState<ProductItem | null>(
     null,
@@ -259,21 +262,35 @@ export function InventoryView({ permissions }: InventoryViewProps) {
     <AnimatedContent {...PAGE_ENTRANCE_PROPS} className="space-y-6">
       <PageHeader
         title="Inventory Management"
-        description="Add products, update prices, and track available stock."
+        description="Add products, manage categories, update prices, and track stock."
         actions={
-          <PermissionGate
-            granted={permissions}
-            permission={PERMISSIONS.PRODUCTS_CREATE}
-          >
-            <Button
-              type="button"
-              onClick={openCreateDialog}
-              className="h-11 gap-2 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreate || canUpdate ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCategoriesOpen(true)}
+                className="h-11 gap-2 bg-card px-4 text-sm font-medium"
+              >
+                <Tags className="size-4" aria-hidden="true" />
+                Categories
+              </Button>
+            ) : null}
+
+            <PermissionGate
+              granted={permissions}
+              permission={PERMISSIONS.PRODUCTS_CREATE}
             >
-              <Plus className="size-4" aria-hidden="true" />
-              Add Product
-            </Button>
-          </PermissionGate>
+              <Button
+                type="button"
+                onClick={openCreateDialog}
+                className="h-11 gap-2 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Add Product
+              </Button>
+            </PermissionGate>
+          </div>
         }
       />
 
@@ -379,7 +396,7 @@ export function InventoryView({ permissions }: InventoryViewProps) {
           </div>
         </div>
 
-        <SkuFormatHint className="px-0.5" />
+        <SkuFormatHint categories={categories} className="px-0.5" />
       </div>
 
       {/* Product Catalog DataTable */}
@@ -409,6 +426,12 @@ export function InventoryView({ permissions }: InventoryViewProps) {
             </Button>
           ) : null
         }
+      />
+
+      <CategoryManagerDialog
+        open={categoriesOpen}
+        onOpenChange={setCategoriesOpen}
+        permissions={permissions}
       />
 
       <ProductFormDialog

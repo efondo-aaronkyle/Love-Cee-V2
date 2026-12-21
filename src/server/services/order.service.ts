@@ -569,16 +569,18 @@ export async function createOrder(
 
     const productById = new Map(lockedProducts.map((p) => [p.id, p]));
 
-    // Confirm cookie box flavors belong to the Cookies category
+    // Confirm cookie box flavors belong to the active Cookies category
     if (boxFlavorProductIds.size > 0) {
       const [cookiesCategory] = await tx
-        .select({ id: categories.id })
+        .select({ id: categories.id, isActive: categories.isActive })
         .from(categories)
         .where(eq(categories.slug, "cookies"))
         .limit(1);
 
-      if (!cookiesCategory) {
-        throw new ValidationError("Cookies category is not configured");
+      if (!cookiesCategory || !cookiesCategory.isActive) {
+        throw new ValidationError(
+          "Cookie boxes are currently unavailable while Cookies is hidden",
+        );
       }
 
       for (const flavorProductId of boxFlavorProductIds) {

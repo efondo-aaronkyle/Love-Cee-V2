@@ -7,6 +7,11 @@ export const queryKeys = {
     all: ["auth"] as const,
     session: () => [...queryKeys.auth.all, "session"] as const,
   },
+  categories: {
+    all: ["categories"] as const,
+    list: (includeInactive = false) =>
+      [...queryKeys.categories.all, { includeInactive }] as const,
+  },
   products: {
     all: ["products"] as const,
     list: (filters?: Record<string, unknown>) =>
