@@ -6,9 +6,9 @@ import {
 import { ALL_PERMISSIONS, PERMISSIONS } from "@/lib/permissions";
 
 describe("permission-driven navigation", () => {
-  it("shows all 8 modules for superadmin permissions", () => {
+  it("shows all 9 modules for superadmin permissions", () => {
     const items = getAccessibleNavItems(ALL_PERMISSIONS);
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(9);
     expect(getDefaultRouteForPermissions(ALL_PERMISSIONS)).toBe("/pos");
   });
 
