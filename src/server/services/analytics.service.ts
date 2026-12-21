@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { computeProfitSummary } from "@/features/expenses/lib/format";
 import type {
   CategoryValuationItem,
   DailySalesPoint,
@@ -20,6 +21,7 @@ import {
 import { getServerEnv } from "@/lib/env";
 import { getDb } from "@/server/db";
 import { categories, orderItems, orders, products } from "@/server/db/schema";
+import { getExpensesTotalForDateRange } from "@/server/services/expense.service";
 
 interface DateRangeInput {
   from?: string;
@@ -238,13 +240,23 @@ export async function getDashboardSummary(
 export async function getSalesReport(
   range: DateRangeInput,
 ): Promise<SalesReportResponse> {
-  const { timeZone, orderRows, completedItems } =
-    await fetchOrdersAndItems(range);
+  const [{ timeZone, orderRows, completedItems }, expenseSummary] =
+    await Promise.all([
+      fetchOrdersAndItems(range),
+      getExpensesTotalForDateRange(range),
+    ]);
   const metrics = aggregateSalesMetrics(timeZone, orderRows, completedItems);
+  const profit = computeProfitSummary(
+    metrics.totalRevenueCents,
+    expenseSummary.totalExpensesCents,
+  );
 
   return {
     summary: {
       totalRevenueCents: metrics.totalRevenueCents,
+      totalExpensesCents: profit.totalExpensesCents,
+      netProfitCents: profit.netProfitCents,
+      profitMarginPercent: profit.profitMarginPercent,
       totalDiscountCents: metrics.totalDiscountCents,
       completedOrders: metrics.completedOrders,
       voidedOrders: metrics.voidedOrders,

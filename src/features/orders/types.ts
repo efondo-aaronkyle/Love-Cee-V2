@@ -64,6 +64,9 @@ export interface DashboardSummaryResponse {
 export interface SalesReportResponse {
   summary: {
     totalRevenueCents: number;
+    totalExpensesCents: number;
+    netProfitCents: number;
+    profitMarginPercent: number;
     totalDiscountCents: number;
     completedOrders: number;
     voidedOrders: number;

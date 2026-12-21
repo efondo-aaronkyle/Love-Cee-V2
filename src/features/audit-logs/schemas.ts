@@ -8,6 +8,7 @@ export const auditModuleFilterValues = [
   "products",
   "inventory",
   "schedules",
+  "expenses",
   "orders",
   "reports",
   "users",
@@ -30,6 +31,7 @@ export const auditablePageValues = [
   "pos",
   "inventory",
   "schedules",
+  "expenses",
   "dashboard",
   "reports",
   "users",
@@ -42,6 +44,7 @@ export type AuditablePage = (typeof auditablePageValues)[number];
 export const auditableEntityTypeValues = [
   "product",
   "schedule",
+  "expense",
   "user",
   "role",
   "order",
