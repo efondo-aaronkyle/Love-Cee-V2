@@ -4,7 +4,10 @@ export interface CategoryOption {
   id: number;
   name: string;
   slug: string;
+  skuPrefix: string | null;
   sortOrder: number;
+  isActive: boolean;
+  productCount: number;
 }
 
 export interface ProductItem {

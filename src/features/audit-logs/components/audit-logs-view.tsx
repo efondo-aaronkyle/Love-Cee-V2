@@ -103,6 +103,9 @@ const ACTION_LABELS: Record<string, string> = {
   void: "Voided",
   checkout: "Completed Sale",
   complete: "Marked Completed",
+  "category.create": "Added Category",
+  "category.update": "Updated Category",
+  "category.delete": "Removed Category",
 };
 
 const PAGE_PATH_LABELS: Record<string, string> = {
@@ -130,6 +133,7 @@ const METADATA_KEY_LABELS: Record<string, string> = {
   totalPiecesSold: "Total Pieces",
   itemCount: "Items",
   sku: "SKU",
+  skuPrefix: "SKU Code",
   productName: "Product",
   stockBefore: "Previous Stock",
   stockAfter: "New Stock",
