@@ -67,7 +67,7 @@ export function CartPanel({
   return (
     <aside
       aria-label="Order summary"
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:sticky lg:top-22 lg:max-h-[calc(100vh-7rem)]"
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:sticky lg:top-6 lg:max-h-[calc(100svh-7.5rem)]"
     >
       {/* Cart Header */}
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3.5">

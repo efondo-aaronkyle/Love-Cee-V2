@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -44,6 +44,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -302,6 +303,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const navItems = getAccessibleNavItems(user.permissions);
   const homeHref = getDefaultRouteForPermissions(user.permissions);
@@ -311,6 +313,12 @@ export function AppShell({ user, children }: AppShellProps) {
 
   useEffect(() => {
     trackPageViewByPath(pathname);
+    const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]',
+    );
+    if (viewport) {
+      viewport.scrollTo({ top: 0 });
+    }
   }, [pathname]);
 
   async function handleLogout() {
@@ -356,7 +364,7 @@ export function AppShell({ user, children }: AppShellProps) {
       </Sidebar>
 
       <SidebarInset>
-        <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 rounded-t-xl border-b border-border bg-background/95 px-4 backdrop-blur-xs sm:px-6">
+        <header className="no-print z-30 flex h-14 shrink-0 items-center justify-between gap-3 rounded-t-xl border-b border-border bg-background/95 px-4 backdrop-blur-xs sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1 size-9 text-foreground hover:bg-secondary" />
             <Separator
@@ -379,9 +387,11 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
         </header>
 
-        <div className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6">
-          {children}
-        </div>
+        <ScrollArea ref={scrollAreaRef} className="min-h-0 flex-1">
+          <div className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6">
+            {children}
+          </div>
+        </ScrollArea>
       </SidebarInset>
     </SidebarProvider>
   );
