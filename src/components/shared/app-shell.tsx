@@ -82,8 +82,8 @@ const GROUP_LABELS: Record<NavItem["group"], string> = {
 };
 
 const GROUP_ORDER: readonly NavItem["group"][] = [
-  "operations",
   "insights",
+  "operations",
   "administration",
 ];
 

@@ -26,30 +26,6 @@ export interface NavItem {
 
 export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
   {
-    title: "Point of Sale",
-    href: "/pos",
-    description: "Counter checkout and receipts",
-    icon: "store",
-    permission: PERMISSIONS.ORDERS_CREATE,
-    group: "operations",
-  },
-  {
-    title: "Inventory",
-    href: "/inventory",
-    description: "Products, stock levels, and adjustments",
-    icon: "package",
-    permission: PERMISSIONS.PRODUCTS_VIEW,
-    group: "operations",
-  },
-  {
-    title: "Schedules",
-    href: "/schedules",
-    description: "Deliveries, booth events, and baking prep",
-    icon: "calendar-days",
-    permission: PERMISSIONS.SCHEDULES_VIEW,
-    group: "operations",
-  },
-  {
     title: "Dashboard",
     href: "/dashboard",
     description: "Sales KPIs and order history",
@@ -72,6 +48,30 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     icon: "receipt-text",
     permission: PERMISSIONS.REPORTS_VIEW,
     group: "insights",
+  },
+  {
+    title: "Point of Sale",
+    href: "/pos",
+    description: "Counter checkout and receipts",
+    icon: "store",
+    permission: PERMISSIONS.ORDERS_CREATE,
+    group: "operations",
+  },
+  {
+    title: "Inventory",
+    href: "/inventory",
+    description: "Products, stock levels, and adjustments",
+    icon: "package",
+    permission: PERMISSIONS.PRODUCTS_VIEW,
+    group: "operations",
+  },
+  {
+    title: "Schedules",
+    href: "/schedules",
+    description: "Deliveries, booth events, and baking prep",
+    icon: "calendar-days",
+    permission: PERMISSIONS.SCHEDULES_VIEW,
+    group: "operations",
   },
   {
     title: "Users",
