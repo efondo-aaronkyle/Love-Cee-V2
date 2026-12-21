@@ -32,6 +32,11 @@ export const queryKeys = {
     list: (filters?: Record<string, unknown>) =>
       [...queryKeys.schedules.all, "list", filters ?? {}] as const,
   },
+  expenses: {
+    all: ["expenses"] as const,
+    list: (filters?: Record<string, unknown>) =>
+      [...queryKeys.expenses.all, "list", filters ?? {}] as const,
+  },
   notifications: {
     all: ["notifications"] as const,
   },
@@ -78,6 +83,7 @@ export const POST_CHECKOUT_INVALIDATION_KEYS = [
   queryKeys.lowStock.all,
   queryKeys.notifications.all,
   queryKeys.orders.all,
+  queryKeys.expenses.all,
   queryKeys.dashboard.all,
   queryKeys.reports.all,
   queryKeys.auditLogs.all,

@@ -20,6 +20,10 @@ export const PERMISSIONS = {
   SCHEDULES_VIEW: "schedules.view",
   SCHEDULES_MANAGE: "schedules.manage",
 
+  // Expenses & Costs
+  EXPENSES_VIEW: "expenses.view",
+  EXPENSES_MANAGE: "expenses.manage",
+
   // Analytics & Governance
   DASHBOARD_VIEW: "dashboard.view",
   REPORTS_VIEW: "reports.view",
@@ -46,6 +50,7 @@ export const PERMISSION_MODULE_ORDER = [
   "orders",
   "products",
   "schedules",
+  "expenses",
   "dashboard",
   "reports",
   "users",
@@ -57,6 +62,7 @@ export const PERMISSION_MODULE_LABELS: Record<string, string> = {
   orders: "Point of Sale & Orders",
   products: "Inventory & Products",
   schedules: "Schedules & Events",
+  expenses: "Expenses & Profit",
   dashboard: "Sales Dashboard",
   reports: "Reports",
   users: "Staff Users",
@@ -117,6 +123,16 @@ export const PERMISSION_INFO: Record<
     module: "schedules",
     label: "Manage Schedules",
     description: "Add, edit, complete, or cancel scheduled deliveries and events",
+  },
+  [PERMISSIONS.EXPENSES_VIEW]: {
+    module: "expenses",
+    label: "View Expenses & Profit",
+    description: "See bakery spending, cost categories, and net profit summary",
+  },
+  [PERMISSIONS.EXPENSES_MANAGE]: {
+    module: "expenses",
+    label: "Manage Expenses",
+    description: "Record, edit, or remove bakery expenses and operating costs",
   },
   [PERMISSIONS.DASHBOARD_VIEW]: {
     module: "dashboard",

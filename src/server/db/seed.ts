@@ -55,6 +55,8 @@ const ROLE_DEFINITIONS: readonly {
       PERMISSIONS.ORDERS_VOID,
       PERMISSIONS.SCHEDULES_VIEW,
       PERMISSIONS.SCHEDULES_MANAGE,
+      PERMISSIONS.EXPENSES_VIEW,
+      PERMISSIONS.EXPENSES_MANAGE,
       PERMISSIONS.DASHBOARD_VIEW,
       PERMISSIONS.REPORTS_VIEW,
     ],
@@ -561,8 +563,68 @@ async function main() {
       insertedSchedules = sampleSchedules.length;
     }
 
+    // 8. Seed sample Love Cee bakery expenses (only when expenses table is empty)
+    let insertedExpenses = 0;
+    const existingExpenses = await db
+      .select({ id: schema.expenses.id })
+      .from(schema.expenses)
+      .limit(1);
+
+    if (existingExpenses.length === 0) {
+      const shopTz = process.env.SHOP_TIMEZONE || "Asia/Manila";
+      const todayKey = formatUtcToShopBusinessDate(new Date(), shopTz);
+      const twoDaysAgo = shiftBusinessDate(todayKey, -2);
+      const fiveDaysAgo = shiftBusinessDate(todayKey, -5);
+
+      const sampleExpenses: schema.NewExpense[] = [
+        {
+          title: "Butter, Dark Chocolate & Biscoff Spread Restock",
+          category: "ingredients",
+          paymentMethod: "gcash",
+          amountCents: 245000, // ₱2,450.00
+          expenseDate: todayKey,
+          vendor: "All About Baking",
+          notes: "Weekly baking batch ingredients for cookies and cheesecakes.",
+          recordedById: superadminUserId,
+        },
+        {
+          title: "Box of 6 Cookie Boxes (100 pcs) & Ribbon Roll",
+          category: "packaging",
+          paymentMethod: "gcash",
+          amountCents: 118000, // ₱1,180.00
+          expenseDate: twoDaysAgo,
+          vendor: "Manila Packaging Supply",
+          notes: "Kraft window boxes, wax liners, and Love Cee stickers.",
+          recordedById: superadminUserId,
+        },
+        {
+          title: "Customer Delivery Rider Top-Up",
+          category: "delivery",
+          paymentMethod: "cash",
+          amountCents: 38000, // ₱380.00
+          expenseDate: twoDaysAgo,
+          vendor: "Lalamove",
+          notes: "Same-day cookie box drop-offs.",
+          recordedById: superadminUserId,
+        },
+        {
+          title: "Weekend Pop-Up Booth Reservation Deposit",
+          category: "booth_rent",
+          paymentMethod: "bank_transfer",
+          amountCents: 350000, // ₱3,500.00
+          expenseDate: fiveDaysAgo,
+          vendor: "BGC Weekend Market",
+          notes: "Booth B12 slot fee with table and power outlet.",
+          recordedById: superadminUserId,
+        },
+      ];
+
+      await db.insert(schema.expenses).values(sampleExpenses);
+      insertedExpenses = sampleExpenses.length;
+    }
+
     console.log(
-      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products, ${insertedBoxes} newly added cookie boxes, ${insertedSchedules} newly added schedules.`,
+      `Seed complete: ${allPermissionRows.length} permissions, ${ROLE_DEFINITIONS.length} roles, ${SEED_CATEGORIES.length} categories, ${insertedProducts} newly added products, ${insertedBoxes} newly added cookie boxes, ${insertedSchedules} newly added schedules, ${insertedExpenses} newly added expenses.`,
     );
   } finally {
     await connection.end();

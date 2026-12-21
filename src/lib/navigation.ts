@@ -9,6 +9,7 @@ export type NavIconName =
   | "package"
   | "calendar-days"
   | "layout-dashboard"
+  | "wallet"
   | "receipt-text"
   | "users"
   | "shield-check"
@@ -54,6 +55,14 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     description: "Sales KPIs and order history",
     icon: "layout-dashboard",
     permission: PERMISSIONS.DASHBOARD_VIEW,
+    group: "insights",
+  },
+  {
+    title: "Expenses",
+    href: "/expenses",
+    description: "Bakery costs and net profit tracking",
+    icon: "wallet",
+    permission: PERMISSIONS.EXPENSES_VIEW,
     group: "insights",
   },
   {

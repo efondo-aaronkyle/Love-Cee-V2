@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Store,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   Accordion,
@@ -36,6 +37,7 @@ const MODULE_ICONS: Record<string, typeof Store> = {
   orders: Store,
   products: Package,
   schedules: CalendarDays,
+  expenses: Wallet,
   dashboard: LayoutDashboard,
   reports: ReceiptText,
   users: Users,
