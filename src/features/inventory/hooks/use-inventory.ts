@@ -8,8 +8,10 @@ import {
 } from "@tanstack/react-query";
 import type {
   AdjustStockInput,
+  CreateCategoryInput,
   CreateProductInput,
   ProductStatusFilter,
+  UpdateCategoryInput,
   UpdateProductInput,
 } from "@/features/inventory/schemas";
 import type {
@@ -37,16 +39,71 @@ function invalidateInventoryQueries(queryClient: QueryClient): Promise<void[]> {
   ]);
 }
 
-export function useCategories() {
+function invalidateCategoryQueries(queryClient: QueryClient): Promise<void[]> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.categories.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.auditLogs.all }),
+  ]);
+}
+
+export function useCategories(options?: {
+  includeInactive?: boolean;
+  enabled?: boolean;
+}) {
+  const includeInactive = options?.includeInactive ?? false;
   return useQuery({
-    queryKey: ["categories"] as const,
+    queryKey: queryKeys.categories.list(includeInactive),
     queryFn: async () => {
-      const data = await apiFetch<{ items: CategoryOption[] }>(
-        "/api/categories",
-      );
+      const url = includeInactive
+        ? "/api/categories?includeInactive=true"
+        : "/api/categories";
+      const data = await apiFetch<{ items: CategoryOption[] }>(url);
       return data.items;
     },
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateCategoryInput) =>
+      apiFetch<{ category: CategoryOption }>("/api/categories", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    onSuccess: async () => {
+      await invalidateCategoryQueries(queryClient);
+    },
+  });
+}
+
+export function useUpdateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateCategoryInput }) =>
+      apiFetch<{ category: CategoryOption }>(`/api/categories/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      }),
+    onSuccess: async () => {
+      await invalidateCategoryQueries(queryClient);
+    },
+  });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiFetch<{ deleted: boolean }>(`/api/categories/${id}`, {
+        method: "DELETE",
+      }),
+    onSuccess: async () => {
+      await invalidateCategoryQueries(queryClient);
+    },
   });
 }
 

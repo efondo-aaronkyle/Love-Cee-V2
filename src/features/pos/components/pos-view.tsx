@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Search, Store } from "lucide-react";
+import { Box, Check, ChevronDown, Search, Store } from "lucide-react";
 import { toast } from "sonner";
 import {
   AnimatedContent,
@@ -19,6 +19,12 @@ import {
 } from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveCookieBoxes } from "@/features/cookie-boxes/hooks/use-cookie-boxes";
 import type { CookieBoxItem } from "@/features/cookie-boxes/types";
@@ -45,11 +51,14 @@ const EMPTY_PRODUCTS: ProductItem[] = [];
 const EMPTY_CATEGORIES: CategoryOption[] = [];
 const EMPTY_COOKIE_BOXES: CookieBoxItem[] = [];
 const POS_PAGE_SIZE = 9;
+const MAX_INLINE_POS_CATEGORIES = 4;
 
 export function PosView() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
+  const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
+  const [moreCategorySearch, setMoreCategorySearch] = useState("");
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const [activeSlide, setActiveSlide] = useState(0);
   const [boxBuilderOpen, setBoxBuilderOpen] = useState(false);
@@ -150,9 +159,40 @@ export function PosView() {
     [cartItems, cartBoxes],
   );
 
+  const activeCategoryIds = useMemo(
+    () => new Set(categories.map((cat) => cat.id)),
+    [categories],
+  );
+
+  const inlineCategories = useMemo(
+    () => categories.slice(0, MAX_INLINE_POS_CATEGORIES),
+    [categories],
+  );
+  const overflowCategories = useMemo(
+    () => categories.slice(MAX_INLINE_POS_CATEGORIES),
+    [categories],
+  );
+  const selectedOverflowCategory = useMemo(
+    () =>
+      overflowCategories.find((c) => String(c.id) === selectedCategoryId) ??
+      null,
+    [overflowCategories, selectedCategoryId],
+  );
+  const filteredOverflowCategories = useMemo(() => {
+    const q = moreCategorySearch.trim().toLowerCase();
+    if (!q) return overflowCategories;
+    return overflowCategories.filter((c) => c.name.toLowerCase().includes(q));
+  }, [overflowCategories, moreCategorySearch]);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
+      if (
+        categories.length > 0 &&
+        !activeCategoryIds.has(product.categoryId)
+      ) {
+        return false;
+      }
       if (
         selectedCategoryId !== "all" &&
         String(product.categoryId) !== selectedCategoryId
@@ -165,7 +205,7 @@ export function PosView() {
         product.sku.toLowerCase().includes(query)
       );
     });
-  }, [products, search, selectedCategoryId]);
+  }, [products, categories.length, activeCategoryIds, search, selectedCategoryId]);
 
   const productSlides = useMemo(() => {
     const slides: ProductItem[][] = [];
@@ -205,81 +245,28 @@ export function PosView() {
         {/* Left: Search, Category Pills & Swipeable Product Carousel */}
         <section aria-label="Cookie shop menu" className="min-w-0 space-y-4">
           <div className="space-y-3">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                ref={searchInputRef}
-                type="search"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  resetToFirstSlide();
-                }}
-                placeholder="Search menu items..."
-                aria-label="Search POS menu"
-                className="h-11 bg-card pl-10 text-sm"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                className="flex flex-wrap gap-2"
-                role="tablist"
-                aria-label="Menu categories"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCategoryId === "all"}
-                  onClick={() => {
-                    setSelectedCategoryId("all");
+            {/* Row 1: Search + Pinned Build Cookie Box CTA */}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  ref={searchInputRef}
+                  type="search"
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
                     resetToFirstSlide();
                   }}
-                  className={cn(
-                    "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                    selectedCategoryId === "all"
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-foreground hover:bg-secondary",
-                  )}
-                >
-                  All Items
-                </button>
-                {categoriesQuery.isLoading
-                  ? Array.from({ length: 4 }).map((_, idx) => (
-                      <Skeleton
-                        key={idx}
-                        className="h-10 w-24 rounded-full"
-                      />
-                    ))
-                  : categories.map((category) => {
-                      const active = selectedCategoryId === String(category.id);
-                      return (
-                        <button
-                          key={category.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => {
-                            setSelectedCategoryId(String(category.id));
-                            resetToFirstSlide();
-                          }}
-                          className={cn(
-                            "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                            active
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-card text-foreground hover:bg-secondary",
-                          )}
-                        >
-                          {category.name}
-                        </button>
-                      );
-                    })}
+                  placeholder="Search menu items..."
+                  aria-label="Search POS menu"
+                  className="h-11 bg-card pl-10 text-sm"
+                />
               </div>
 
-              {boxPresets.length > 0 ? (
+              {cookieCategory && boxPresets.length > 0 ? (
                 <InteractiveHoverButton
                   type="button"
                   onClick={() => {
@@ -287,10 +274,170 @@ export function PosView() {
                     setBoxBuilderOpen(true);
                   }}
                   icon={<Box className="size-4" />}
-                  className="min-h-10 rounded-full px-5 py-2 shadow-2xs"
+                  className="h-11 shrink-0 rounded-lg px-5 py-2 shadow-2xs"
                 >
                   Build Cookie Box
                 </InteractiveHoverButton>
+              ) : null}
+            </div>
+
+            {/* Row 2: Single-Row Category Strip + Searchable "More" Popover */}
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="tablist"
+              aria-label="Menu categories"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedCategoryId === "all"}
+                onClick={() => {
+                  setSelectedCategoryId("all");
+                  resetToFirstSlide();
+                }}
+                className={cn(
+                  "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                  selectedCategoryId === "all"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:bg-secondary",
+                )}
+              >
+                All Items
+              </button>
+
+              {categoriesQuery.isLoading
+                ? Array.from({ length: 4 }).map((_, idx) => (
+                    <Skeleton key={idx} className="h-10 w-24 rounded-full" />
+                  ))
+                : inlineCategories.map((category) => {
+                    const active = selectedCategoryId === String(category.id);
+                    return (
+                      <button
+                        key={category.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setSelectedCategoryId(String(category.id));
+                          resetToFirstSlide();
+                        }}
+                        className={cn(
+                          "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-secondary",
+                        )}
+                      >
+                        {category.name}
+                      </button>
+                    );
+                  })}
+
+              {!categoriesQuery.isLoading && overflowCategories.length > 0 ? (
+                <Popover
+                  open={moreCategoriesOpen}
+                  onOpenChange={(nextOpen) => {
+                    setMoreCategoriesOpen(nextOpen);
+                    if (!nextOpen) setMoreCategorySearch("");
+                  }}
+                >
+                  <PopoverTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="More menu categories"
+                        className={cn(
+                          "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors",
+                          selectedOverflowCategory
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-secondary",
+                        )}
+                      />
+                    }
+                  >
+                    {selectedOverflowCategory ? (
+                      <span className="max-w-36 truncate">
+                        {selectedOverflowCategory.name}
+                      </span>
+                    ) : (
+                      <>
+                        <span>More</span>
+                        <span className="rounded-full bg-secondary px-1.5 py-0.5 font-mono text-[11px] leading-none font-semibold text-muted-foreground tabular-nums">
+                          {overflowCategories.length}
+                        </span>
+                      </>
+                    )}
+                    <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                  </PopoverTrigger>
+
+                  <PopoverContent align="start" className="w-64 p-2">
+                    {overflowCategories.length > 5 ? (
+                      <div className="relative mb-2">
+                        <Search
+                          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          type="search"
+                          value={moreCategorySearch}
+                          onChange={(e) => setMoreCategorySearch(e.target.value)}
+                          placeholder="Find category..."
+                          aria-label="Search more categories"
+                          className="h-8 bg-background pl-8 text-xs"
+                        />
+                      </div>
+                    ) : null}
+
+                    <ScrollArea
+                      className={
+                        filteredOverflowCategories.length > 6 ? "h-56" : undefined
+                      }
+                    >
+                      <div className="space-y-0.5 pr-2">
+                        {filteredOverflowCategories.length === 0 ? (
+                          <p className="py-4 text-center text-xs text-muted-foreground">
+                            No categories found.
+                          </p>
+                        ) : (
+                          filteredOverflowCategories.map((category) => {
+                            const active =
+                              selectedCategoryId === String(category.id);
+                            return (
+                              <button
+                                key={category.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => {
+                                  setSelectedCategoryId(String(category.id));
+                                  setMoreCategoriesOpen(false);
+                                  setMoreCategorySearch("");
+                                  resetToFirstSlide();
+                                }}
+                                className={cn(
+                                  "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors",
+                                  active
+                                    ? "bg-primary/10 font-semibold text-primary"
+                                    : "text-foreground hover:bg-secondary",
+                                )}
+                              >
+                                <span className="truncate">
+                                  {category.name}
+                                </span>
+                                {active ? (
+                                  <Check
+                                    className="size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </PopoverContent>
+                </Popover>
               ) : null}
             </div>
           </div>
