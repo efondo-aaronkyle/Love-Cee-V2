@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { NumberTicker } from "@/components/magicui/number-ticker";
+import { IconStack } from "@/components/reui/icon-stack";
 import {
   AnimatedContent,
   PAGE_ENTRANCE_PROPS,
@@ -438,9 +439,14 @@ export function ExpensesView({ permissions }: ExpensesViewProps) {
             ))}
           </div>
         ) : !summary || summary.byCategory.length === 0 ? (
-          <p className="py-4 text-center text-xs text-muted-foreground">
-            No expenses recorded for these dates yet.
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2.5 py-6 text-center">
+            <IconStack aria-hidden="true" className="h-16 w-14">
+              <Receipt className="size-3.5" />
+            </IconStack>
+            <p className="text-sm text-muted-foreground">
+              No expenses recorded for these dates yet.
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
             {summary.byCategory.map((entry) => {
