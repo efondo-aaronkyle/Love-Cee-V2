@@ -7,6 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import type { ReceiptOrder } from "@/features/pos/types";
 import type {
   CreateScheduleInput,
   ScheduleEventTypeFilter,
@@ -20,7 +21,10 @@ import type {
   ScheduleListResponse,
 } from "@/features/schedules/types";
 import { apiFetch } from "@/lib/api-client";
-import { queryKeys } from "@/lib/query-keys";
+import {
+  POST_CHECKOUT_INVALIDATION_KEYS,
+  queryKeys,
+} from "@/lib/query-keys";
 
 export interface ScheduleFilterState {
   search: string;
@@ -92,12 +96,22 @@ export function useUpdateScheduleStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status }: { id: number; status: ScheduleStatus }) =>
-      apiFetch<{ schedule: ScheduleItem }>(`/api/schedules/${id}`, {
+      apiFetch<{
+        schedule: ScheduleItem;
+        createdOrderReceipt: ReceiptOrder | null;
+      }>(`/api/schedules/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       }),
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       await invalidateScheduleQueries(queryClient);
+      if (data.createdOrderReceipt) {
+        await Promise.all(
+          POST_CHECKOUT_INVALIDATION_KEYS.map((key) =>
+            queryClient.invalidateQueries({ queryKey: key }),
+          ),
+        );
+      }
     },
   });
 }
