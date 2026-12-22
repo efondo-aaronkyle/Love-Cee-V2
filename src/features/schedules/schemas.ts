@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliveryPaymentMethodValues } from "@/server/db/schema/schedules";
 
 export const scheduleEventTypes = ["delivery", "booth", "prep", "other"] as const;
 export type ScheduleEventType = (typeof scheduleEventTypes)[number];
@@ -21,6 +22,40 @@ function normalizeOptionalString(val: string | null | undefined): string | null 
   const trimmed = val.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
+
+export const scheduleOrderItemDraftSchema = z.object({
+  productId: z.number().int().positive(),
+  productName: z.string().trim().min(1).max(160),
+  unitPriceCents: z.number().int().min(0),
+  quantity: z.number().int().positive().max(999),
+});
+
+export const scheduleOrderBoxFlavorDraftSchema = z.object({
+  productId: z.number().int().positive(),
+  productName: z.string().trim().min(1).max(160),
+  quantity: z.number().int().positive().max(99),
+});
+
+export const scheduleOrderBoxDraftSchema = z.object({
+  cookieBoxId: z.number().int().positive(),
+  boxName: z.string().trim().min(1).max(120),
+  capacity: z.number().int().min(2).max(48),
+  quantity: z.number().int().positive().max(99),
+  unitPriceCents: z.number().int().min(0),
+  flavors: z.array(scheduleOrderBoxFlavorDraftSchema).min(1),
+});
+
+export const scheduleOrderPayloadSchema = z
+  .object({
+    paymentMethod: z.enum(deliveryPaymentMethodValues).default("gcash"),
+    discountCents: z.number().int().min(0).max(100_000_000).default(0),
+    estimatedTotalCents: z.number().int().min(0).max(100_000_000).default(0),
+    items: z.array(scheduleOrderItemDraftSchema).max(50).default([]),
+    boxes: z.array(scheduleOrderBoxDraftSchema).max(25).default([]),
+  })
+  .refine((data) => data.items.length > 0 || data.boxes.length > 0, {
+    message: "Add at least one item or cookie box to attach an order",
+  });
 
 export const scheduleListQuerySchema = z.object({
   search: z.string().trim().max(120).optional().default(""),
@@ -92,6 +127,7 @@ const scheduleBaseSchema = z.object({
     .max(168, "Reminder cannot exceed 7 days")
     .default(24),
   status: z.enum(scheduleStatuses).optional().default("upcoming"),
+  orderPayload: scheduleOrderPayloadSchema.nullable().optional().default(null),
 });
 
 function validateTimeRange(

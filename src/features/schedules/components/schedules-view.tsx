@@ -12,8 +12,10 @@ import {
   MapPin,
   Pencil,
   Plus,
+  ReceiptText,
   RotateCcw,
   Search,
+  ShoppingBag,
   Store,
   Trash2,
   Truck,
@@ -46,6 +48,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { trackEntityView } from "@/features/audit-logs/lib/track-view";
+import { ReceiptDialog } from "@/features/pos/components/receipt-dialog";
+import type { ReceiptOrder } from "@/features/pos/types";
 import {
   useDeleteSchedule,
   useSchedules,
@@ -63,8 +67,9 @@ import type {
   ScheduleStatusFilter,
 } from "@/features/schedules/schemas";
 import type { ScheduleItem } from "@/features/schedules/types";
-import { ApiClientError } from "@/lib/api-client";
+import { ApiClientError, apiFetch } from "@/lib/api-client";
 import { getTodayBusinessDate } from "@/lib/date-range";
+import { formatMoney } from "@/lib/money";
 import {
   PERMISSIONS,
   hasPermission,
@@ -200,6 +205,8 @@ export function SchedulesView({ permissions }: SchedulesViewProps) {
   const [deletingSchedule, setDeletingSchedule] = useState<ScheduleItem | null>(
     null,
   );
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptOrder | null>(null);
+  const [loadingReceiptId, setLoadingReceiptId] = useState<number | null>(null);
 
   const canManage = hasPermission(permissions, PERMISSIONS.SCHEDULES_MANAGE);
 
@@ -247,20 +254,45 @@ export function SchedulesView({ permissions }: SchedulesViewProps) {
     setFormOpen(true);
   }
 
+  async function handleViewLinkedReceipt(orderId: number) {
+    setLoadingReceiptId(orderId);
+    try {
+      const data = await apiFetch<{ receipt: ReceiptOrder }>(
+        `/api/orders/${orderId}/receipt`,
+      );
+      setActiveReceipt(data.receipt);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiClientError
+          ? error.message
+          : "Could not load receipt",
+      );
+    } finally {
+      setLoadingReceiptId(null);
+    }
+  }
+
   async function handleConfirmToggleComplete() {
     if (!togglingSchedule) return;
     const nextStatus =
       togglingSchedule.status === "completed" ? "upcoming" : "completed";
     try {
-      await statusMutation.mutateAsync({
+      const result = await statusMutation.mutateAsync({
         id: togglingSchedule.id,
         status: nextStatus,
       });
-      toast.success(
-        nextStatus === "completed"
-          ? `Marked "${togglingSchedule.title}" as done`
-          : `Moved "${togglingSchedule.title}" back to upcoming`,
-      );
+      if (result.createdOrderReceipt) {
+        toast.success(
+          `Delivered & recorded sale ${result.createdOrderReceipt.receiptNumber} (${formatMoney(result.createdOrderReceipt.totalCents)})`,
+        );
+        setActiveReceipt(result.createdOrderReceipt);
+      } else {
+        toast.success(
+          nextStatus === "completed"
+            ? `Marked "${togglingSchedule.title}" as done`
+            : `Moved "${togglingSchedule.title}" back to upcoming`,
+        );
+      }
       setTogglingSchedule(null);
     } catch (error) {
       toast.error(
@@ -578,6 +610,41 @@ export function SchedulesView({ permissions }: SchedulesViewProps) {
                               {typeMeta.label}
                             </span>
 
+                            {schedule.eventType === "delivery" &&
+                            schedule.linkedOrderId &&
+                            schedule.linkedOrderReceiptNumber ? (
+                              <button
+                                type="button"
+                                disabled={
+                                  loadingReceiptId === schedule.linkedOrderId
+                                }
+                                onClick={() =>
+                                  handleViewLinkedReceipt(
+                                    schedule.linkedOrderId!,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-full border border-status-healthy/30 bg-status-healthy/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-status-healthy transition-colors hover:bg-status-healthy/15"
+                              >
+                                <ReceiptText className="size-3" />
+                                {schedule.linkedOrderReceiptNumber}
+                                {schedule.linkedOrderTotalCents !== null
+                                  ? ` · ${formatMoney(schedule.linkedOrderTotalCents)}`
+                                  : ""}
+                              </button>
+                            ) : schedule.eventType === "delivery" &&
+                              schedule.orderPayload ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-accent/60 bg-accent/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground tabular-nums">
+                                <ShoppingBag className="size-3 text-primary" />
+                                {formatMoney(
+                                  schedule.orderPayload.estimatedTotalCents,
+                                )}{" "}
+                                ·{" "}
+                                {schedule.orderPayload.paymentMethod === "gcash"
+                                  ? "GCash"
+                                  : "Cash"}
+                              </span>
+                            ) : null}
+
                             {schedule.status === "completed" ? (
                               <StatusBadge status="completed" />
                             ) : schedule.status === "cancelled" ? (
@@ -633,6 +700,20 @@ export function SchedulesView({ permissions }: SchedulesViewProps) {
                               </span>
                             ) : null}
                           </div>
+
+                          {schedule.eventType === "delivery" &&
+                          schedule.orderPayload ? (
+                            <p className="text-xs font-medium text-foreground/85">
+                              {[
+                                ...schedule.orderPayload.boxes.map(
+                                  (b) => `${b.quantity}× ${b.boxName}`,
+                                ),
+                                ...schedule.orderPayload.items.map(
+                                  (i) => `${i.quantity}× ${i.productName}`,
+                                ),
+                              ].join(", ")}
+                            </p>
+                          ) : null}
 
                           {schedule.notes ? (
                             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -728,23 +809,49 @@ export function SchedulesView({ permissions }: SchedulesViewProps) {
         title={
           togglingSchedule?.status === "completed"
             ? "Move back to upcoming?"
-            : "Mark this schedule as done?"
+            : togglingSchedule?.eventType === "delivery" &&
+                togglingSchedule.orderPayload &&
+                !togglingSchedule.linkedOrderId
+              ? "Mark as delivered?"
+              : "Mark this schedule as done?"
         }
         description={
           togglingSchedule?.status === "completed"
-            ? `"${togglingSchedule?.title ?? "This event"}" will be active again in your upcoming schedule and reminders.`
-            : `"${togglingSchedule?.title ?? "This event"}" will be moved to Completed and cleared from upcoming reminders.`
+            ? `"${togglingSchedule?.title ?? "This event"}" will be active again in your upcoming schedule and reminders.${
+                togglingSchedule?.linkedOrderReceiptNumber
+                  ? ` The recorded sale (${togglingSchedule.linkedOrderReceiptNumber}) stays in Order History.`
+                  : ""
+              }`
+            : togglingSchedule?.eventType === "delivery" &&
+                togglingSchedule.orderPayload &&
+                !togglingSchedule.linkedOrderId
+              ? `"${togglingSchedule.title}" will update your stock and add ${formatMoney(togglingSchedule.orderPayload.estimatedTotalCents)} (${
+                  togglingSchedule.orderPayload.paymentMethod === "gcash"
+                    ? "GCash"
+                    : "Cash"
+                }) to your sales.`
+              : `"${togglingSchedule?.title ?? "This event"}" will be moved to Completed and cleared from upcoming reminders.`
         }
         confirmLabel={
           togglingSchedule?.status === "completed"
-            ? "Reopen Schedule"
-            : "Mark as Done"
+            ? "Reopen"
+            : togglingSchedule?.eventType === "delivery" &&
+                togglingSchedule.orderPayload &&
+                !togglingSchedule.linkedOrderId
+              ? "Mark Delivered"
+              : "Mark as Done"
         }
         icon={
           togglingSchedule?.status === "completed" ? RotateCcw : CheckCircle2
         }
         isPending={statusMutation.isPending}
         onConfirm={handleConfirmToggleComplete}
+      />
+
+      <ReceiptDialog
+        receipt={activeReceipt}
+        mode="history"
+        onClose={() => setActiveReceipt(null)}
       />
 
       <ConfirmDialog

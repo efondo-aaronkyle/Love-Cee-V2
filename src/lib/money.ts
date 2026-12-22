@@ -12,6 +12,22 @@ export function toMinorUnits(majorAmount: number): number {
 }
 
 /**
+ * Safely parses a user-entered currency string (e.g. "150.50") into integer centavos.
+ * Returns null if the string is not a valid finite non-negative amount.
+ */
+export function parseMajorToMinorUnits(raw: string): number | null {
+  const cleaned = raw.trim().replace(/,/g, "");
+  if (!cleaned || !/^\d+(\.\d{0,2})?$/.test(cleaned)) {
+    return null;
+  }
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num < 0) {
+    return null;
+  }
+  return toMinorUnits(num);
+}
+
+/**
  * Converts integer minor units (e.g., 12550) to a major-unit number (125.5).
  * Use strictly for display or external serialization, never for intermediate arithmetic.
  */

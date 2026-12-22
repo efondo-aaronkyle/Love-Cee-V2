@@ -51,6 +51,8 @@ import type { ScheduleItem } from "@/features/schedules/types";
 import { ApiClientError } from "@/lib/api-client";
 import { getTodayBusinessDate } from "@/lib/date-range";
 import { cn } from "@/lib/utils";
+import type { ScheduleOrderPayload } from "@/server/db/schema/schedules";
+import { DeliveryOrderSection } from "./delivery-order-section";
 
 const EVENT_TYPE_ICONS: Record<ScheduleEventType, typeof Truck> = {
   delivery: Truck,
@@ -95,6 +97,8 @@ function ScheduleFormBody({
     String(schedule?.remindBeforeHours ?? 24),
   );
   const [notes, setNotes] = useState(schedule?.notes ?? "");
+  const [orderPayload, setOrderPayload] =
+    useState<ScheduleOrderPayload | null>(schedule?.orderPayload ?? null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const selectedRemindLabel =
@@ -116,6 +120,7 @@ function ScheduleFormBody({
       notes: notes.trim() || null,
       remindBeforeHours: Number(remindBeforeHours),
       status: schedule?.status ?? "upcoming",
+      orderPayload: eventType === "delivery" ? orderPayload : null,
     };
 
     const parsed = createScheduleSchema.safeParse(payload);
@@ -330,6 +335,16 @@ function ScheduleFormBody({
             />
           </div>
         </div>
+
+        {/* Delivery Order Items & Payment (Delivery Only) */}
+        {eventType === "delivery" ? (
+          <DeliveryOrderSection
+            value={orderPayload}
+            onChange={setOrderPayload}
+            lockedReceiptNumber={schedule?.linkedOrderReceiptNumber}
+            lockedTotalCents={schedule?.linkedOrderTotalCents}
+          />
+        ) : null}
 
         {/* Notes */}
         <div className="space-y-1.5">
