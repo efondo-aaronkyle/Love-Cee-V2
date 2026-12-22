@@ -41,6 +41,7 @@ import {
 import { recordAuditLog } from "@/server/services/audit.service";
 
 type QueryExecutor = Pick<Database, "select">;
+export type OrderTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 function getShopDateKey(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -449,7 +450,22 @@ export async function createOrder(
   ipAddress: string | null,
 ): Promise<CheckoutResponse> {
   const db = getDb();
+  return db.transaction((tx) =>
+    createOrderInTransaction(tx, input, actor, ipAddress),
+  );
+}
 
+/**
+ * Executes the idempotent, row-locked checkout flow inside an existing transaction.
+ * Shared by POS checkout and Delivery schedule completion.
+ */
+export async function createOrderInTransaction(
+  tx: OrderTransaction,
+  input: CreateOrderInput,
+  actor: AuthActor,
+  ipAddress: string | null,
+  options?: { exactTender?: boolean },
+): Promise<CheckoutResponse> {
   // Merge duplicate loose product lines.
   const looseQtyByProductId = new Map<number, number>();
   for (const item of input.items) {
@@ -502,8 +518,7 @@ export async function createOrder(
     new Set(normalizedBoxes.map((b) => b.cookieBoxId)),
   );
 
-  return db.transaction(async (tx) => {
-    // 1. Idempotency check
+  // 1. Idempotency check
     const [existingOrder] = await tx
       .select({ id: orders.id })
       .from(orders)
@@ -687,7 +702,8 @@ export async function createOrder(
 
     const totalCents = subtotalCents - input.discountCents;
     const isCash = input.paymentMethod === "cash";
-    const tenderedCents = isCash ? input.tenderedCents : totalCents;
+    const tenderedCents =
+      isCash && !options?.exactTender ? input.tenderedCents : totalCents;
 
     if (isCash && tenderedCents < totalCents) {
       throw new ValidationError("Tendered cash is less than the order total", {
@@ -825,5 +841,4 @@ export async function createOrder(
 
     const receipt = await loadReceiptByOrderId(tx, insertedOrder.id);
     return { receipt, idempotentReplay: false };
-  });
 }

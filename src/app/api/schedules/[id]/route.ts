@@ -45,13 +45,13 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (isStatusOnlyPatch) {
       const { status } = parseOrThrow(updateScheduleStatusSchema, body);
-      const schedule = await updateScheduleStatus(
+      const { schedule, createdOrderReceipt } = await updateScheduleStatus(
         scheduleId,
         status,
         actor,
         getClientIp(request),
       );
-      return okResponse({ schedule });
+      return okResponse({ schedule, createdOrderReceipt });
     }
 
     const input = parseOrThrow(updateScheduleSchema, body);

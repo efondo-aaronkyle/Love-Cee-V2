@@ -1,4 +1,5 @@
 import type { LowStockAlertSummary } from "@/features/auth/types";
+import type { ScheduleOrderPayload } from "@/server/db/schema/schedules";
 import type { ScheduleEventType, ScheduleStatus } from "./schemas";
 
 export type ScheduleUrgency =
@@ -20,6 +21,10 @@ export interface ScheduleItem {
   contactName: string | null;
   notes: string | null;
   remindBeforeHours: number;
+  orderPayload: ScheduleOrderPayload | null;
+  linkedOrderId: number | null;
+  linkedOrderReceiptNumber: string | null;
+  linkedOrderTotalCents: number | null;
   createdByName: string | null;
   completedAt: string | null;
   createdAt: string;

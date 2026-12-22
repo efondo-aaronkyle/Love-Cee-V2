@@ -1,5 +1,7 @@
 import "server-only";
 import { and, asc, eq, isNull, like, or } from "drizzle-orm";
+import type { CreateOrderInput } from "@/features/pos/schemas";
+import type { ReceiptOrder } from "@/features/pos/types";
 import {
   classifyScheduleUrgency,
   isWithinReminderWindow,
@@ -20,11 +22,18 @@ import {
   shiftBusinessDate,
 } from "@/lib/date-range";
 import { getServerEnv } from "@/lib/env";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import type { AuthActor } from "@/server/auth/session";
 import { getDb } from "@/server/db";
-import { schedules, users } from "@/server/db/schema";
-import { NotFoundError } from "@/server/errors/app-error";
+import {
+  orders,
+  schedules,
+  users,
+  type ScheduleOrderPayload,
+} from "@/server/db/schema";
+import { ForbiddenError, NotFoundError } from "@/server/errors/app-error";
 import { recordAuditLog } from "@/server/services/audit.service";
+import { createOrderInTransaction } from "@/server/services/order.service";
 
 function getShopTodayDate(): string {
   const { SHOP_TIMEZONE } = getServerEnv();
@@ -43,6 +52,10 @@ interface RawScheduleRow {
   contactName: string | null;
   notes: string | null;
   remindBeforeHours: number;
+  orderPayload: ScheduleOrderPayload | null;
+  linkedOrderId: number | null;
+  linkedOrderReceiptNumber: string | null;
+  linkedOrderTotalCents: number | null;
   createdByName: string | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -62,11 +75,32 @@ function toScheduleItem(row: RawScheduleRow): ScheduleItem {
     contactName: row.contactName,
     notes: row.notes,
     remindBeforeHours: row.remindBeforeHours,
+    orderPayload: row.orderPayload ?? null,
+    linkedOrderId: row.linkedOrderId ?? null,
+    linkedOrderReceiptNumber: row.linkedOrderReceiptNumber ?? null,
+    linkedOrderTotalCents: row.linkedOrderTotalCents ?? null,
     createdByName: row.createdByName,
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+function hasDeliverableOrderItems(
+  payload: ScheduleOrderPayload | null | undefined,
+): payload is ScheduleOrderPayload {
+  return Boolean(
+    payload && (payload.items.length > 0 || payload.boxes.length > 0),
+  );
+}
+
+function normalizeDeliveryPayload(
+  eventType: ScheduleItem["eventType"],
+  payload: ScheduleOrderPayload | null | undefined,
+): ScheduleOrderPayload | null {
+  if (eventType !== "delivery") return null;
+  if (!hasDeliverableOrderItems(payload)) return null;
+  return payload;
 }
 
 export async function listSchedules(
@@ -116,6 +150,10 @@ export async function listSchedules(
         contactName: schedules.contactName,
         notes: schedules.notes,
         remindBeforeHours: schedules.remindBeforeHours,
+        orderPayload: schedules.orderPayload,
+        linkedOrderId: schedules.linkedOrderId,
+        linkedOrderReceiptNumber: orders.receiptNumber,
+        linkedOrderTotalCents: orders.totalCents,
         createdByName: users.fullName,
         completedAt: schedules.completedAt,
         createdAt: schedules.createdAt,
@@ -123,6 +161,7 @@ export async function listSchedules(
       })
       .from(schedules)
       .leftJoin(users, eq(schedules.createdById, users.id))
+      .leftJoin(orders, eq(schedules.linkedOrderId, orders.id))
       .where(and(...conditions))
       .orderBy(
         asc(schedules.scheduledDate),
@@ -251,6 +290,10 @@ async function fetchScheduleById(id: number): Promise<ScheduleItem> {
       contactName: schedules.contactName,
       notes: schedules.notes,
       remindBeforeHours: schedules.remindBeforeHours,
+      orderPayload: schedules.orderPayload,
+      linkedOrderId: schedules.linkedOrderId,
+      linkedOrderReceiptNumber: orders.receiptNumber,
+      linkedOrderTotalCents: orders.totalCents,
       createdByName: users.fullName,
       completedAt: schedules.completedAt,
       createdAt: schedules.createdAt,
@@ -258,6 +301,7 @@ async function fetchScheduleById(id: number): Promise<ScheduleItem> {
     })
     .from(schedules)
     .leftJoin(users, eq(schedules.createdById, users.id))
+    .leftJoin(orders, eq(schedules.linkedOrderId, orders.id))
     .where(and(eq(schedules.id, id), isNull(schedules.deletedAt)))
     .limit(1);
 
@@ -274,6 +318,10 @@ export async function createSchedule(
   ipAddress: string | null,
 ): Promise<ScheduleItem> {
   const db = getDb();
+  const orderPayload = normalizeDeliveryPayload(
+    input.eventType,
+    input.orderPayload,
+  );
 
   const createdId = await db.transaction(async (tx) => {
     const [inserted] = await tx
@@ -289,6 +337,7 @@ export async function createSchedule(
         contactName: input.contactName,
         notes: input.notes,
         remindBeforeHours: input.remindBeforeHours,
+        orderPayload,
         createdById: actor.id,
         completedAt: input.status === "completed" ? new Date() : null,
       })
@@ -306,6 +355,7 @@ export async function createSchedule(
         scheduledDate: input.scheduledDate,
         startTime: input.startTime,
         location: input.location,
+        hasDeliveryOrder: Boolean(orderPayload),
       },
       ipAddress,
     });
@@ -334,6 +384,12 @@ export async function updateSchedule(
     throw new NotFoundError("Schedule not found");
   }
 
+  // Once a delivery order has already been billed & deducted, keep its order payload immutable.
+  const nextOrderPayload =
+    existing.linkedOrderId !== null
+      ? existing.orderPayload
+      : normalizeDeliveryPayload(input.eventType, input.orderPayload);
+
   await db.transaction(async (tx) => {
     await tx
       .update(schedules)
@@ -348,6 +404,7 @@ export async function updateSchedule(
         contactName: input.contactName,
         notes: input.notes,
         remindBeforeHours: input.remindBeforeHours,
+        orderPayload: nextOrderPayload,
         completedAt:
           input.status === "completed"
             ? (existing.completedAt ?? new Date())
@@ -366,6 +423,7 @@ export async function updateSchedule(
         eventType: input.eventType,
         scheduledDate: input.scheduledDate,
         status: input.status,
+        hasDeliveryOrder: Boolean(nextOrderPayload),
       },
       ipAddress,
     });
@@ -374,29 +432,93 @@ export async function updateSchedule(
   return fetchScheduleById(scheduleId);
 }
 
+export interface UpdateScheduleStatusResult {
+  schedule: ScheduleItem;
+  createdOrderReceipt: ReceiptOrder | null;
+}
+
 export async function updateScheduleStatus(
   scheduleId: number,
   status: ScheduleStatus,
   actor: AuthActor,
   ipAddress: string | null,
-): Promise<ScheduleItem> {
+): Promise<UpdateScheduleStatusResult> {
   const db = getDb();
 
-  const [existing] = await db
-    .select()
-    .from(schedules)
-    .where(and(eq(schedules.id, scheduleId), isNull(schedules.deletedAt)))
-    .limit(1);
-
-  if (!existing) {
-    throw new NotFoundError("Schedule not found");
-  }
+  let createdOrderReceipt: ReceiptOrder | null = null;
 
   await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(schedules)
+      .where(and(eq(schedules.id, scheduleId), isNull(schedules.deletedAt)))
+      .for("update")
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundError("Schedule not found");
+    }
+
+    let linkedOrderId = existing.linkedOrderId;
+
+    // When marking a Delivery schedule with attached items as Completed for the first time,
+    // atomically create the finalized order and deduct product/cookie-box stock.
+    if (
+      status === "completed" &&
+      existing.eventType === "delivery" &&
+      linkedOrderId === null &&
+      hasDeliverableOrderItems(existing.orderPayload)
+    ) {
+      if (!hasPermission(actor.permissions, PERMISSIONS.ORDERS_CREATE)) {
+        throw new ForbiddenError(
+          "You need POS Sales permission (orders.create) to record a delivery sale.",
+        );
+      }
+
+      const payload = existing.orderPayload;
+      const deliveryNoteParts = [
+        `Delivery: ${existing.title}`,
+        existing.location ? existing.location : null,
+      ].filter(Boolean);
+
+      const orderInput: CreateOrderInput = {
+        idempotencyKey: `schedule-delivery-${existing.id}`,
+        paymentMethod: payload.paymentMethod,
+        discountCents: payload.discountCents,
+        tenderedCents: payload.estimatedTotalCents,
+        customerName: existing.contactName,
+        notes: deliveryNoteParts.join(" · ").slice(0, 255) || null,
+        items: payload.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+        boxes: payload.boxes.map((box) => ({
+          cookieBoxId: box.cookieBoxId,
+          quantity: box.quantity,
+          flavors: box.flavors.map((f) => ({
+            productId: f.productId,
+            quantity: f.quantity,
+          })),
+        })),
+      };
+
+      const checkout = await createOrderInTransaction(
+        tx,
+        orderInput,
+        actor,
+        ipAddress,
+        { exactTender: true },
+      );
+
+      linkedOrderId = checkout.receipt.id;
+      createdOrderReceipt = checkout.receipt;
+    }
+
     await tx
       .update(schedules)
       .set({
         status,
+        linkedOrderId,
         completedAt: status === "completed" ? new Date() : null,
       })
       .where(eq(schedules.id, scheduleId));
@@ -408,19 +530,24 @@ export async function updateScheduleStatus(
       entityId: scheduleId,
       summary:
         status === "completed"
-          ? `Marked schedule "${existing.title}" as completed`
+          ? createdOrderReceipt
+            ? `Delivered "${existing.title}" and recorded sale ${createdOrderReceipt.receiptNumber}`
+            : `Marked schedule "${existing.title}" as completed`
           : `Changed schedule "${existing.title}" status to ${status}`,
       metadata: {
         title: existing.title,
         scheduledDate: existing.scheduledDate,
         previousStatus: existing.status,
         status,
+        linkedOrderId,
+        receiptNumber: createdOrderReceipt?.receiptNumber ?? null,
       },
       ipAddress,
     });
   });
 
-  return fetchScheduleById(scheduleId);
+  const schedule = await fetchScheduleById(scheduleId);
+  return { schedule, createdOrderReceipt };
 }
 
 export async function deleteSchedule(
