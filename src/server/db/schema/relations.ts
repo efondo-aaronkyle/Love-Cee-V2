@@ -169,6 +169,10 @@ export const schedulesRelations = relations(schedules, ({ one }) => ({
     fields: [schedules.createdById],
     references: [users.id],
   }),
+  linkedOrder: one(orders, {
+    fields: [schedules.linkedOrderId],
+    references: [orders.id],
+  }),
 }));
 
 export const expensesRelations = relations(expenses, ({ one }) => ({

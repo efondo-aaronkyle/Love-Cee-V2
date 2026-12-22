@@ -3,12 +3,18 @@ import {
   check,
   index,
   int,
+  json,
   mysqlEnum,
   mysqlTable,
   timestamp,
   varchar,
 } from "drizzle-orm/mysql-core";
 import { users } from "./auth";
+import { orders } from "./orders";
+
+export const deliveryPaymentMethodValues = ["cash", "gcash"] as const;
+export type DeliveryPaymentMethod =
+  (typeof deliveryPaymentMethodValues)[number];
 
 export const scheduleEventTypeValues = [
   "delivery",
@@ -24,6 +30,36 @@ export const scheduleStatusValues = [
   "cancelled",
 ] as const;
 export type ScheduleStatus = (typeof scheduleStatusValues)[number];
+
+export interface ScheduleOrderItemDraft {
+  productId: number;
+  productName: string;
+  unitPriceCents: number;
+  quantity: number;
+}
+
+export interface ScheduleOrderBoxFlavorDraft {
+  productId: number;
+  productName: string;
+  quantity: number;
+}
+
+export interface ScheduleOrderBoxDraft {
+  cookieBoxId: number;
+  boxName: string;
+  capacity: number;
+  quantity: number;
+  unitPriceCents: number;
+  flavors: ScheduleOrderBoxFlavorDraft[];
+}
+
+export interface ScheduleOrderPayload {
+  paymentMethod: DeliveryPaymentMethod;
+  discountCents: number;
+  estimatedTotalCents: number;
+  items: ScheduleOrderItemDraft[];
+  boxes: ScheduleOrderBoxDraft[];
+}
 
 export const schedules = mysqlTable(
   "schedules",
@@ -46,6 +82,12 @@ export const schedules = mysqlTable(
     remindBeforeHours: int("remind_before_hours", { unsigned: true })
       .default(24)
       .notNull(),
+    // Optional delivery order draft; deducted and recorded as an Order when marked Completed.
+    orderPayload: json("order_payload").$type<ScheduleOrderPayload | null>(),
+    linkedOrderId: int("linked_order_id", { unsigned: true }).references(
+      () => orders.id,
+      { onDelete: "set null" },
+    ),
     createdById: int("created_by_id", { unsigned: true }).references(
       () => users.id,
       { onDelete: "set null" },
@@ -59,6 +101,7 @@ export const schedules = mysqlTable(
     index("idx_schedules_date_status").on(table.scheduledDate, table.status),
     index("idx_schedules_type_date").on(table.eventType, table.scheduledDate),
     index("idx_schedules_created_by").on(table.createdById),
+    index("idx_schedules_linked_order_id").on(table.linkedOrderId),
     check(
       "chk_schedules_remind_hours_non_negative",
       sql`${table.remindBeforeHours} >= 0`,
